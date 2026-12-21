@@ -1,7 +1,6 @@
 package utils
 
 import (
-	"io/ioutil"
 	"os"
 	"strings"
 	"testing"
@@ -19,7 +18,7 @@ func TestLogRotate(t *testing.T) {
 		t.Errorf("Received error: %s", err)
 	}
 
-	fileContent, _ := ioutil.ReadFile(logDestination + ".backup")
+	fileContent, _ := os.ReadFile(logDestination + ".backup")
 	if !strings.Contains(string(fileContent), "old-file") {
 		t.Errorf("The newly created backup file does not have the right content")
 	}
@@ -38,7 +37,7 @@ func TestLogRotateDeletePrevious(t *testing.T) {
 		t.Errorf("Received error: %s", err)
 	}
 
-	fileContent, _ := ioutil.ReadFile(logDestination + ".backup")
+	fileContent, _ := os.ReadFile(logDestination + ".backup")
 	if strings.Contains(string(fileContent), "previous-backup") {
 		t.Errorf("The previous backup content still exists")
 	}
