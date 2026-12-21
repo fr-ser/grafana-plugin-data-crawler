@@ -10,6 +10,29 @@ import (
 	"time"
 )
 
+// useTestServer points the requests to the given URL for the duration of the test
+func useTestServer(t *testing.T, url string) {
+	originalURL := pluginDataBaseURL
+	pluginDataBaseURL = url
+	t.Cleanup(func() { pluginDataBaseURL = originalURL })
+}
+
+func TestGetPluginDataErrorStatus(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusInternalServerError)
+		// a valid JSON body must not be mistaken for an empty list of versions
+		_, _ = w.Write([]byte(`{"message": "internal error"}`))
+	}))
+	defer server.Close()
+
+	useTestServer(t, server.URL)
+	_, err := GetPluginData()
+
+	if err == nil {
+		t.Errorf("Expected an error for a non-200 response")
+	}
+}
+
 func TestGetPluginData(t *testing.T) {
 	testData := `{
 		"other": "stuff",
@@ -29,7 +52,7 @@ func TestGetPluginData(t *testing.T) {
 	}))
 	defer server.Close()
 
-	pluginDataBaseURL = server.URL
+	useTestServer(t, server.URL)
 	pluginData, err := GetPluginData()
 
 	if err != nil {

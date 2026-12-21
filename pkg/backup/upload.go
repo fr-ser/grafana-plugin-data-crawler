@@ -8,6 +8,18 @@ import (
 	"github.com/dropbox/dropbox-sdk-go-unofficial/v6/dropbox/files"
 )
 
+// backupPath is the location of the backup inside the Dropbox app folder
+const backupPath = "/backup/plugin.db"
+
+// newUploadArg returns the upload settings for the backup.
+// The default write mode ("add") refuses to replace an existing file with different content,
+// so every upload after the first would fail. "overwrite" replaces the previous backup.
+func newUploadArg() *files.UploadArg {
+	uploadArg := files.NewUploadArg(backupPath)
+	uploadArg.Mode = &files.WriteMode{Tagged: dropbox.Tagged{Tag: files.WriteModeOverwrite}}
+	return uploadArg
+}
+
 // UploadDatabase uploads the provided database to Dropbox
 func UploadDatabase(databaseLocation string, dropboxToken string) error {
 	config := dropbox.Config{
@@ -22,7 +34,7 @@ func UploadDatabase(databaseLocation string, dropboxToken string) error {
 	}
 	defer databaseFile.Close()
 
-	_, err = dropboxClient.Upload(files.NewUploadArg("/backup/plugin.db"), databaseFile)
+	_, err = dropboxClient.Upload(newUploadArg(), databaseFile)
 	if err != nil {
 		return fmt.Errorf("error during file upload: %v", err)
 	}
