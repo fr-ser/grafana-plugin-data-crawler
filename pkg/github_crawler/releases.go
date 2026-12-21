@@ -1,21 +1,19 @@
 package github_crawler
 
 import (
-	"database/sql"
 	"fmt"
 	"time"
 
 	"github.com/google/go-github/v43/github"
 
-	// register the SQL driver
-	_ "modernc.org/sqlite"
+	"grafana-plugin-loader/pkg/database"
 )
 
 // StoreReleases stores the download count for releases from Github in the SQLite database
 func StoreReleases(releases []*github.RepositoryRelease, databaseLocation string) error {
-	db, err := sql.Open("sqlite", databaseLocation)
+	db, err := database.Open(databaseLocation)
 	if err != nil {
-		return fmt.Errorf("error opending the database: %s", err)
+		return err
 	}
 	defer db.Close()
 

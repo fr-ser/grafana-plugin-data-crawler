@@ -1,15 +1,13 @@
 package grafana
 
 import (
-	"database/sql"
 	"encoding/json"
 	"fmt"
-	"io/ioutil"
+	"io"
 	"net/http"
 	"time"
 
-	// register the SQL driver
-	_ "modernc.org/sqlite"
+	"grafana-plugin-loader/pkg/database"
 )
 
 var pluginDataBaseURL = "https://grafana.com"
@@ -17,7 +15,7 @@ var pluginDataPath = "/api/plugins/frser-sqlite-datasource/versions"
 
 type pluginDataItem struct {
 	Version   string `json:"version"`
-	Downloads int32  `json:"Downloads"`
+	Downloads int32  `json:"downloads"`
 }
 
 type pluginDataStruct struct {
@@ -37,11 +35,13 @@ func GetPluginData() (pluginData pluginDataStruct, err error) {
 		return pluginData, fmt.Errorf("error doing the request: %s", err)
 	}
 
-	if res.Body != nil {
-		defer res.Body.Close()
+	defer res.Body.Close()
+
+	if res.StatusCode != http.StatusOK {
+		return pluginData, fmt.Errorf("unexpected status code from the Grafana API: %d", res.StatusCode)
 	}
 
-	body, err := ioutil.ReadAll(res.Body)
+	body, err := io.ReadAll(res.Body)
 	if err != nil {
 		return pluginData, fmt.Errorf("error reading the request body: %s", err)
 	}
@@ -56,9 +56,9 @@ func GetPluginData() (pluginData pluginDataStruct, err error) {
 
 // SaveToDB stores the pluginData in an SQLite database
 func SaveToDB(pluginData pluginDataStruct, databaseLocation string) (err error) {
-	db, err := sql.Open("sqlite", databaseLocation)
+	db, err := database.Open(databaseLocation)
 	if err != nil {
-		return fmt.Errorf("error opending the database: %s", err)
+		return err
 	}
 	defer db.Close()
 

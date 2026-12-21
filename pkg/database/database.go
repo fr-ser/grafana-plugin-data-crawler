@@ -1,0 +1,23 @@
+package database
+
+import (
+	"database/sql"
+	"fmt"
+
+	// register the SQL driver
+	_ "modernc.org/sqlite"
+)
+
+// BusyTimeoutMs is how long a connection waits for a lock held by another process
+// (e.g. a second loader writing at the same time) before failing with "database is locked"
+const BusyTimeoutMs = 10000
+
+// Open opens the SQLite database at the given location with a busy timeout set
+func Open(databaseLocation string) (*sql.DB, error) {
+	dsn := fmt.Sprintf("%s?_pragma=busy_timeout(%d)", databaseLocation, BusyTimeoutMs)
+	db, err := sql.Open("sqlite", dsn)
+	if err != nil {
+		return nil, fmt.Errorf("error opening the database: %w", err)
+	}
+	return db, nil
+}

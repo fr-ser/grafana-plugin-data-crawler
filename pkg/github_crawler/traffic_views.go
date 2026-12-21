@@ -1,20 +1,18 @@
 package github_crawler
 
 import (
-	"database/sql"
 	"fmt"
 
 	"github.com/google/go-github/v43/github"
 
-	// register the SQL driver
-	_ "modernc.org/sqlite"
+	"grafana-plugin-loader/pkg/database"
 )
 
 // StoreTrafficViews stores page views from Github in the SQLite database
 func StoreTrafficViews(views []*github.TrafficData, databaseLocation string) error {
-	db, err := sql.Open("sqlite", databaseLocation)
+	db, err := database.Open(databaseLocation)
 	if err != nil {
-		return fmt.Errorf("error opending the database: %s", err)
+		return err
 	}
 	defer db.Close()
 
