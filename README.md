@@ -1,10 +1,71 @@
-# Grafana Plugin Loader
+# Grafana Plugin Data Crawler
 
 [![CI](https://github.com/fr-ser/grafana-plugin-data-crawler/actions/workflows/ci_cd.yml/badge.svg)](https://github.com/fr-ser/grafana-plugin-data-crawler/actions/workflows/ci_cd.yml)
 
-This repo is meant to house a small hobby script that downloads information about the frser-sqlite Grafana
-plugin and stores it in a SQLite database.
-This data can then be charted later in Grafana (with the SQLite plugin)
+A small hobby project that collects download and traffic numbers for the
+[frser-sqlite-datasource](https://grafana.com/grafana/plugins/frser-sqlite-datasource/) Grafana plugin
+and stores them in a SQLite database.
+The data can then be charted in Grafana (with the SQLite plugin itself) using the dashboards in `dashboards/`.
+
+It is meant to run once a day via cron, e.g. on a Raspberry Pi Zero.
+
+## Commands
+
+The project consists of three independent commands (in `pkg/commands/`):
+
+| Command           | What it does                                                                                                                                                                                                        |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `load_grafana`    | Downloads the total downloads per plugin version from the [Grafana API](https://grafana.com/api/plugins/frser-sqlite-datasource/versions) and appends them to the `grafana` table.                                  |
+| `load_github`     | Downloads data for the [grafana-sqlite-datasource](https://github.com/fr-ser/grafana-sqlite-datasource) repository: the daily page views of the last 14 days (`github_traffic_views`, updated in place per day) and the download counts of all release assets (`github_releases`, appended). |
+| `backup_database` | Checks the database for consistency (`PRAGMA quick_check`) and uploads it to Dropbox as `/backup/plugin.db`, replacing the previous backup.                                                                       |
+
+The plugin and repository names are currently hardcoded in `pkg/grafana/grafana.go` and
+`pkg/commands/load_github/load_github.go`.
+
+### Database tables
+
+The tables are created with `make create-db`:
+
+| Table                  | Columns                                                          | Notes                                    |
+| ---------------------- | ---------------------------------------------------------------- | ---------------------------------------- |
+| `grafana`              | `timestamp INTEGER, version TEXT, downloads INTEGER`             | one row per version and run              |
+| `github_traffic_views` | `timestamp INTEGER PRIMARY KEY, count INTEGER, uniques INTEGER`  | one row per day (timestamp of the day)   |
+| `github_releases`      | `timestamp INTEGER, tag TEXT, asset_name TEXT, downloads INTEGER` | one row per release asset and run        |
+
+All timestamps are Unix timestamps in seconds. The download counts are totals, so the dashboards
+calculate the daily downloads from the difference between days.
+
+## Configuration
+
+The commands are configured with environment variables. All of them have defaults, so usually nothing
+needs to be set when the commands run from the folder that contains the database.
+
+| Variable             | Default                                                          | Used by           |
+| -------------------- | ---------------------------------------------------------------- | ----------------- |
+| `DB_LOCATION`        | `./plugin.db`                                                    | all               |
+| `LOG_LEVEL`          | `info` (`debug`, `info`, `warn`, `error`)                        | all               |
+| `LOG_DESTINATION`    | `./load_grafana.log`, `./load_github.log` or `./backup.log`      | all               |
+| `LOG_MAX_SIZE_BYTES` | `5000000`                                                        | all               |
+| `GITHUB_TOKEN`       | `./.github_token` (path to a file containing the token)          | `load_github`     |
+| `DROPBOX_TOKEN`      | `./.dropbox_token` (path to a file containing the token)         | `backup_database` |
+
+Logs are written to stderr and to the log file. When a command starts and its log file is bigger than
+`LOG_MAX_SIZE_BYTES`, the file is moved to `<log file>.backup` (replacing an older backup).
+
+The `.env` file is only read by `make`: its values are exported for the `make run-*` and `make create-db`
+targets. The built executables do not read it.
+
+### Tokens
+
+The token files are listed in `.gitignore` and must never be committed.
+
+- **`.github_token`**: a GitHub token of an account with push access to the repository, as the traffic API
+  is not available otherwise. A fine-grained token needs read access to the repository permission
+  "Administration".
+- **`.dropbox_token`**: an access token of a Dropbox app. The backup goes to `/backup/plugin.db`
+  (inside the app folder for apps with "App folder" access).
+  Note that Dropbox has issued only short-lived access tokens (valid for a few hours) since 2021, and the
+  command does not refresh them, so the backup only keeps working with an older long-lived token.
 
 ## Development
 
@@ -13,23 +74,50 @@ This data can then be charted later in Grafana (with the SQLite plugin)
 ### Requirements
 
 - make
-- go 1.17
+- Go (the version in `go.mod`, currently 1.26 or newer)
+- sqlite3 (only for `make create-db`)
 
 ### Setup
 
-Either the command `make install-dependencies` gets the dependencies or shows what is missing.
+Run `make install-dependencies` to download the Go dependencies and install the development tools
+(`gotestsum` and `golangci-lint`) into your Go bin folder (`go env GOPATH`/bin), which needs to be on
+your `PATH`.
 
 ### Testing
 
-Tests can be run with the command `make test`
+`make test` runs the linter and the unit tests (`make test-lint` and `make test-unit` run them separately).
+CI runs the same commands and also checks that the commands build.
 
-### Running the script
+### Running the commands locally
 
-Commands to run the scripts can be found in the Makefile.
+```sh
+make create-db         # once, creates ./plugin.db with the tables
+make run-load-grafana
+make run-load-github   # needs ./.github_token
+```
 
-### Release
+There is no `make` target to run the backup; use `go run ./pkg/commands/backup_database` (needs
+`./.dropbox_token`).
 
-1. Run `make build`
-2. Copy the executable over to the target folder/device.
-3. In case this is the initial installation some further steps (like adding the script to the
-   crontab) should be done via make install-configure.
+## Deployment
+
+1. Run `make build`. This creates the executables in `build/`, both for the local architecture
+   (e.g. `build/load_grafana`) and for the Raspberry Pi Zero (e.g. `build/load_grafana_linux_arm5`).
+2. Copy the executables for the target device to a `build/` folder on it. The cron jobs expect the names
+   without suffix, so rename the Raspberry Pi files when copying them (e.g. `load_grafana_linux_arm5` to
+   `build/load_grafana`).
+3. Copy the token files next to the `build/` folder.
+4. For the initial installation, run `make install-configure` in that folder (it needs the `Makefile` and
+   `.env`). This creates the database (`make create-db`) and adds these cron jobs (`make configure-cron`):
+   - 03:00: `load_grafana` and `load_github`
+   - 04:00: `backup_database`
+
+   The commands run in that folder, so the database, logs and token files are all found at their defaults.
+
+## Dashboards
+
+`dashboards/` contains the Grafana dashboards for the collected data (`grafana_dashboard.json` and
+`github_dashboard.json`). To use them, add a data source of the
+[SQLite plugin](https://grafana.com/grafana/plugins/frser-sqlite-datasource/) named **`PluginDB`** that
+points to the database (the panels refer to the data source by that name), then import the JSON files in
+Grafana (Dashboards > New > Import).
