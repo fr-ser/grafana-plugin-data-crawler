@@ -76,3 +76,19 @@ build-raspberry: $(build_raspberry_prefixed_commands)
 $(build_raspberry_prefixed_commands): build-raspberry-%:
 	@rm -f build/$*_linux_arm5
 	GOOS=linux GOARCH=arm GOARM=5 go build -o build/$*_linux_arm5 ./pkg/commands/$*
+
+#: Open an interactive ssh session on the host machine
+ssh:
+	ssh $(HOST_USER)@$(HOST_IP)
+
+#: Build for the raspberry and copy executables, Makefile and .env to the host (tokens/DB are not copied)
+deploy: build-raspberry
+	ssh $(HOST_USER)@$(HOST_IP) mkdir -p $(HOST_DIR)/build
+	for c in $(commands_to_build); do \
+		scp build/$${c}_linux_arm5 $(HOST_USER)@$(HOST_IP):$(HOST_DIR)/build/$$c || exit 1; \
+	done
+	scp Makefile .env $(HOST_USER)@$(HOST_IP):$(HOST_DIR)/
+
+#: Run the initial installation (database and cron jobs) on the host
+deploy-install:
+	ssh $(HOST_USER)@$(HOST_IP) 'cd $(HOST_DIR) && make install-configure'

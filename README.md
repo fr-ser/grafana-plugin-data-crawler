@@ -101,18 +101,36 @@ There is no `make` target to run the backup; use `go run ./pkg/commands/backup_d
 
 ## Deployment
 
-1. Run `make build`. This creates the executables in `build/`, both for the local architecture
-   (e.g. `build/load_grafana`) and for the Raspberry Pi Zero (e.g. `build/load_grafana_linux_arm5`).
-2. Copy the executables for the target device to a `build/` folder on it. The cron jobs expect the names
-   without suffix, so rename the Raspberry Pi files when copying them (e.g. `load_grafana_linux_arm5` to
-   `build/load_grafana`).
-3. Copy the token files next to the `build/` folder.
-4. For the initial installation, run `make install-configure` in that folder (it needs the `Makefile` and
-   `.env`). This creates the database (`make create-db`) and adds these cron jobs (`make configure-cron`):
+### Prerequisites on the target device
+
+- `make`, `sqlite3` and `cron` installed (on Raspberry Pi OS: `sudo apt install make sqlite3`).
+- SSH access.
+  The `make ssh` and `deploy*` targets need the environment variables `HOST_IP`, `HOST_USER` and `HOST_DIR`
+  (the target folder relative to the home folder), e.g. set in a `.envrc` (direnv) or on the command line.
+- The device's timezone is set as intended (`timedatectl`), as the cron times are in local time.
+
+### Steps
+
+1. Run `make deploy`.
+   It builds the executables for the Raspberry Pi Zero and copies them (renamed without the `_linux_arm5` suffix,
+   as the cron jobs expect), the `Makefile` and `.env` to `~/$(HOST_DIR)` on the device.
+   Without `make`, do the same manually: run `make build`, copy the `build/*_linux_arm5` files to a `build/` folder
+   on the device and rename them.
+2. Copy the token files (`.github_token`, `.dropbox_token`) next to the `build/` folder on the device.
+   They are not part of the repository.
+3. If the data of an existing installation should be kept, copy its `plugin.db` into the folder.
+   Otherwise `make create-db` (part of the next step) creates an empty one, and
+   `create-db` fails when the tables already exist: then run `make configure-cron` instead.
+4. Run `make deploy-install` (or `make install-configure` in the folder on the device).
+   This creates the database (`make create-db`) and adds these cron jobs (`make configure-cron`):
    - 03:00: `load_grafana` and `load_github`
    - 04:00: `backup_database`
 
    The commands run in that folder, so the database, logs and token files are all found at their defaults.
+5. Verify: run `./build/load_grafana` once by hand, then check `crontab -l` and the log files.
+   Running `make configure-cron` twice does not duplicate the entries.
+   When moving to a new device, remove the cron jobs from the old one (`crontab -e`) so that only one device writes
+   the backup and data.
 
 ## Dashboards
 
