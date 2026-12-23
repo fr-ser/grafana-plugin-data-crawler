@@ -21,7 +21,9 @@ jobs:
       - name: Setup Go
         uses: actions/setup-go@v6
         with:
-          go-version-file: go.mod
+          # not the version from go.mod, as that is the minimum and lacks the latest security fixes
+          go-version: stable
+          check-latest: true
 
       - run: make install-dependencies
 
@@ -41,8 +43,8 @@ jobs:
       - name: Setup Go
         uses: actions/setup-go@v6
         with:
-          go-version-file: go.mod
-          # use the newest patch release, so that already fixed Go vulnerabilities are not reported
+          # not the version from go.mod, as that is the minimum and lacks the latest security fixes
+          go-version: stable
           check-latest: true
 
       - run: make audit
