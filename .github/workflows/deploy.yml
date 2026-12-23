@@ -13,7 +13,7 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    # contains the secrets, the README describes the setup
+    # contains the secrets, docs/host_setup.md describes the setup
     environment: raspberry-pi
     # never run two deployments at once and never stop one half way
     concurrency:
