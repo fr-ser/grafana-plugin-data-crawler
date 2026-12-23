@@ -7,8 +7,7 @@ import (
 	"strings"
 
 	"github.com/caarlos0/env/v6"
-	"github.com/google/go-github/v43/github"
-	"golang.org/x/oauth2"
+	"github.com/google/go-github/v93/github"
 
 	"grafana-plugin-loader/pkg/github_crawler"
 	"grafana-plugin-loader/pkg/utils"
@@ -50,10 +49,11 @@ func main() {
 	logger.Info("app started")
 
 	ctx := context.Background()
-	ts := oauth2.StaticTokenSource(&oauth2.Token{AccessToken: appConfig.GithubToken})
-	tc := oauth2.NewClient(ctx, ts)
 
-	client := github.NewClient(tc)
+	client, err := github.NewClient(github.WithAuthToken(appConfig.GithubToken))
+	if err != nil {
+		logger.Fatalf("error creating the github client: %v", err)
+	}
 
 	pages, _, err := client.Repositories.ListTrafficViews(ctx, "fr-ser", "grafana-sqlite-datasource", nil)
 	if err != nil {

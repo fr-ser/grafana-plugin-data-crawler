@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/google/go-github/v43/github"
+	"github.com/google/go-github/v93/github"
 
 	"grafana-plugin-loader/pkg/testutils"
 )

@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/google/go-github/v43/github"
+	"github.com/google/go-github/v93/github"
 
 	"grafana-plugin-loader/pkg/testutils"
 )
@@ -46,8 +46,8 @@ func assertStoredReleases(t *testing.T, db *sql.DB, orderBy string, now int64, e
 		if math.Abs(float64(now-timestamp)) > 1 {
 			t.Errorf("Expected timestamp of roughly %+v. Got: %+v", now, timestamp)
 		}
-		if *item.TagName != *want.TagName {
-			t.Errorf("Expected tag of %+v. Got: %+v", *want.TagName, *item.TagName)
+		if item.TagName != want.TagName {
+			t.Errorf("Expected tag of %+v. Got: %+v", want.TagName, item.TagName)
 		}
 		if *item.Assets[0].Name != *want.Assets[0].Name {
 			t.Errorf("Expected asset name of %+v. Got: %+v", *want.Assets[0].Name, *item.Assets[0].Name)
@@ -69,11 +69,11 @@ func TestGetAndStoreReleasesMultiReleases(t *testing.T) {
 
 	testReleases := []*github.RepositoryRelease{
 		{
-			TagName: strPointer("1.0.0"),
+			TagName: "1.0.0",
 			Assets:  []*github.ReleaseAsset{{Name: strPointer("asset.zip"), DownloadCount: intPointer(5)}},
 		},
 		{
-			TagName: strPointer("1.1.0"),
+			TagName: "1.1.0",
 			Assets:  []*github.ReleaseAsset{{Name: strPointer("asset.zip"), DownloadCount: intPointer(7)}},
 		},
 	}
@@ -92,7 +92,7 @@ func TestGetAndStoreReleasesMultiAssets(t *testing.T) {
 
 	testReleases := []*github.RepositoryRelease{
 		{
-			TagName: strPointer("1.0.0"),
+			TagName: "1.0.0",
 			Assets: []*github.ReleaseAsset{
 				{Name: strPointer("asset1.zip"), DownloadCount: intPointer(5)},
 				{Name: strPointer("asset2.zip"), DownloadCount: intPointer(7)},
@@ -103,11 +103,11 @@ func TestGetAndStoreReleasesMultiAssets(t *testing.T) {
 	// as the database has one row per asset, we use the below structure for the comparison
 	expectedStoredReleases := []*github.RepositoryRelease{
 		{
-			TagName: strPointer("1.0.0"),
+			TagName: "1.0.0",
 			Assets:  []*github.ReleaseAsset{{Name: strPointer("asset1.zip"), DownloadCount: intPointer(5)}},
 		},
 		{
-			TagName: strPointer("1.0.0"),
+			TagName: "1.0.0",
 			Assets:  []*github.ReleaseAsset{{Name: strPointer("asset2.zip"), DownloadCount: intPointer(7)}},
 		},
 	}
@@ -124,7 +124,7 @@ func TestGetAndStoreReleasesMultiAssets(t *testing.T) {
 func TestGetAndStoreReleasesWithoutAssets(t *testing.T) {
 	db, databaseLocation := testutils.CreateDatabase(t)
 
-	testReleases := []*github.RepositoryRelease{{TagName: strPointer("1.0.0")}}
+	testReleases := []*github.RepositoryRelease{{TagName: "1.0.0"}}
 
 	err := StoreReleases(testReleases, databaseLocation)
 	if err != nil {
