@@ -188,6 +188,36 @@ the Grafana user `admin` once per dashboard and overwrites dashboards that were 
 for d in overview grafana github; do (echo '{"overwrite":true,"dashboard":'; curl -s https://raw.githubusercontent.com/fr-ser/grafana-plugin-data-crawler/main/dashboards/${d}_dashboard.json; echo '}') | curl -s -u admin -H 'Content-Type: application/json' -d @- http://localhost:3000/api/dashboards/db; echo; done
 ```
 
+## Deploying with GitHub Actions
+
+The workflow `.github/workflows/deploy.yml` runs `make deploy` for the `main` branch. It only runs when it is started by
+hand: Actions > Deploy > Run workflow. It does not run the tests, so check that they passed on `main`.
+
+It updates an existing installation, so do the [first deployment](#deployment) by hand. The dashboards still have to be
+imported into Grafana by hand when they change.
+
+1. **Access**: SSH on the device has to be reachable from the internet. As anybody can then try to log in, only allow
+   keys: set `PasswordAuthentication no` in `/etc/ssh/sshd_config`, after checking that the login with your own key works.
+2. **SSH key**: create a key that is only used for this, on your computer:
+
+   ```sh
+   ssh-keygen -t ed25519 -N '' -C github-deploy -f github-deploy
+   ```
+
+   Add the content of `github-deploy.pub` as a line to `~/.ssh/authorized_keys` on the device, with `restrict ` in front
+   of it. This turns off everything that the deployment does not need, e.g. port forwarding.
+3. **GitHub**: create the environment `raspberry-pi` (Settings > Environments), limit its deployment branches to `main`
+   and add these secrets to it:
+
+   | Secret            | Value                                                                                |
+   | ----------------- | ------------------------------------------------------------------------------------ |
+   | `SSH_PRIVATE_KEY` | Content of the file `github-deploy`. Delete the file afterwards                      |
+   | `SSH_KNOWN_HOSTS` | Output of `ssh-keyscan -t ed25519 -p <port> <HOST_IP>`                               |
+   | `SSH_PORT`        | Public SSH port. Only needed if it is not 22                                         |
+   | `HOST_IP`         | Public address or host name of the device                                            |
+   | `HOST_USER`       | User on the device                                                                   |
+   | `HOST_DIR`        | Folder of the installation, relative to the home folder                              |
+
 ## Running Grafana on a Raspberry Pi Zero 2
 
 The crawler itself needs little memory (`load_grafana` peaks at about 16 MB), but Grafana is a tight fit for the
