@@ -11,6 +11,7 @@ help:
 		| column -t  -s '###'
 
 GOLANGCI_LINT_VERSION = v2.16.0
+GOVULNCHECK_VERSION = v1.11.0
 
 #: Install go dependencies
 install-dependencies:
@@ -27,6 +28,10 @@ test-lint:
 #: Run the unit tests
 test-unit:
 	gotestsum --format testname -- -count=1 -cover ./...
+
+#: Check the dependencies and the Go version for known vulnerabilities that affect the code
+audit:
+	go run golang.org/x/vuln/cmd/govulncheck@$(GOVULNCHECK_VERSION) ./...
 
 #: Run all tests
 test: test-lint test-unit
@@ -47,12 +52,7 @@ configure-cron:
 
 #: Create the database with the required tables
 create-db:
-	sqlite3 ${DB_LOCATION} \
-		'CREATE TABLE grafana (timestamp INTEGER, version TEXT, downloads INTEGER)'
-	sqlite3 ${DB_LOCATION} \
-		'CREATE TABLE github_traffic_views (timestamp INTEGER PRIMARY KEY, count INTEGER, uniques INTEGER)'
-	sqlite3 ${DB_LOCATION} \
-		'CREATE TABLE github_releases (timestamp INTEGER, tag TEXT, asset_name TEXT, downloads INTEGER)'
+	sqlite3 -bail ${DB_LOCATION} < schema.sql
 
 #: perform all initial steps to setup the tool on a new machine
 install-configure: configure-cron create-db
@@ -81,13 +81,13 @@ $(build_raspberry_prefixed_commands): build-raspberry-%:
 ssh:
 	ssh $(HOST_USER)@$(HOST_IP)
 
-#: Build for the raspberry and copy executables, Makefile and .env to the host (tokens/DB are not copied)
+#: Build for the raspberry and copy executables, Makefile, schema and .env to the host (tokens/DB are not copied)
 deploy: build-raspberry
 	ssh $(HOST_USER)@$(HOST_IP) mkdir -p $(HOST_DIR)/build
 	for c in $(commands_to_build); do \
 		scp build/$${c}_linux_arm5 $(HOST_USER)@$(HOST_IP):$(HOST_DIR)/build/$$c || exit 1; \
 	done
-	scp Makefile .env $(HOST_USER)@$(HOST_IP):$(HOST_DIR)/
+	scp Makefile schema.sql .env $(HOST_USER)@$(HOST_IP):$(HOST_DIR)/
 
 #: Run the initial installation (database and cron jobs) on the host
 deploy-install:
