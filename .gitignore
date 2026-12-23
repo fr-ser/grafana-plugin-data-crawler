@@ -1,6 +1,7 @@
 # app stuff
 *.log
 plugin.db
+plugin.db.backup-v*
 
 # secrets for the app
 .github_token
