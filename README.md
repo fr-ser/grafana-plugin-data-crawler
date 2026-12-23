@@ -152,6 +152,13 @@ To use them, add a data source of the
 points to the database (the dashboards select that name by default, another one can be picked at the top),
 then import the JSON files in Grafana (Dashboards > New > Import).
 
+Alternatively, import all of them from the command line on the device that runs Grafana. This asks for the password of
+the Grafana user `admin` once per dashboard and overwrites dashboards that were imported before:
+
+```sh
+for d in overview grafana github; do (echo '{"overwrite":true,"dashboard":'; curl -s https://raw.githubusercontent.com/fr-ser/grafana-plugin-data-crawler/main/dashboards/${d}_dashboard.json; echo '}') | curl -s -u admin -H 'Content-Type: application/json' -d @- http://localhost:3000/api/dashboards/db; echo; done
+```
+
 ## Running Grafana on a Raspberry Pi Zero 2
 
 The crawler itself needs little memory (`load_grafana` peaks at about 16 MB), but Grafana is a tight fit for the
@@ -177,6 +184,22 @@ not on a Raspberry Pi, so treat them as a comparison rather than exact values.
 
 Back up `grafana.db` before changing the version, as Grafana does not support downgrading an existing database.
 
+### Installation
+
+Install the wanted version from its `.deb` file (use `armhf` instead of `arm64` on a 32-bit system, see
+`dpkg --print-architecture`), then the SQLite plugin:
+
+```sh
+wget https://dl.grafana.com/oss/release/grafana_12.4.18_arm64.deb
+sudo apt install ./grafana_12.4.18_arm64.deb
+sudo grafana-cli plugins install frser-sqlite-datasource
+```
+
+After applying the settings below, `sudo systemctl enable --now grafana-server` starts Grafana now and on every boot.
+
+Grafana's apt repository is not needed for this. If it is configured, `apt upgrade` updates to the newest version, i.e.
+13 or later. Without it there are no automatic updates, so install new 12.4 patch releases the same way.
+
 ### Settings
 
 In `/etc/grafana/grafana.ini` (merge them into the sections that already exist):
@@ -199,6 +222,7 @@ Run `sudo systemctl edit grafana-server` and add:
 ```ini
 [Service]
 Environment=GOGC=50 GOMEMLIMIT=150MiB
+ProtectHome=read-only
 ```
 
 Then restart Grafana with `sudo systemctl restart grafana-server`.
@@ -211,9 +235,31 @@ Then restart Grafana with `sudo systemctl restart grafana-server`.
 | `live.max_connections`     | Turns off Grafana Live (streaming updates to the browser). The data changes once a day, so it is not needed.                                                                                                             |
 | `GOGC=50`                  | Makes the Go garbage collector run more often (default: 100), trading some CPU time for less memory.                                                                                                                     |
 | `GOMEMLIMIT=150MiB`        | Makes the garbage collector work harder when a Go process gets close to this size. It is a soft limit: Grafana is not stopped when it needs more. It applies to Grafana and to each plugin process separately.             |
+| `ProtectHome=read-only`    | Not about memory: the Grafana service cannot access `/home` by default, but `make deploy` puts the database there. This allows reading it, see [Access to the database](#access-to-the-database).                           |
 
-The settings were measured together, so the effect of each one is not known, except for `disable_plugins`, which made
+The memory settings were measured together, so the effect of each one is not known, except for `disable_plugins`, which made
 the biggest difference on 13.4.
+
+### Access to the database
+
+Besides `ProtectHome=read-only`, the `grafana` user needs permission to reach the database when it is in a home folder,
+as home folders can be closed to other users. With the crawler in `~/$(HOST_DIR)`, run on the device:
+
+```sh
+chmod o+x ~
+chmod 600 ~/<HOST_DIR>/.github_token ~/<HOST_DIR>/.dropbox_token
+```
+
+The first command lets other users pass through the home folder without listing its content. They can then open files
+in it that are readable for everyone, so the second one restricts the token files to their owner.
+
+To check the access, run `sudo -u grafana wc -c ~/<HOST_DIR>/plugin.db`. It prints the size of the database, or
+`Permission denied` if the access is still missing.
+
+### Checking the memory
 
 To check the memory on the device, run `free -m` and `vmstat 1 10` while a dashboard is open. Values in the `si` and
 `so` columns that stay above 0 mean that the device is swapping and is short on memory.
+
+For comparison: a Raspberry Pi Zero 2 W with Grafana 12.4.18 and these settings had 165 MB available (`free -m`) with
+the overview dashboard open, and only swapped in briefly while the page loaded.
