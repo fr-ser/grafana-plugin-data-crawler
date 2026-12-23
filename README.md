@@ -137,14 +137,13 @@ There is no `make` target to run the backup; use `go run ./pkg/commands/backup_d
 `dashboards/` contains the Grafana dashboards for the collected data:
 
 - `overview_dashboard.json`: totals, trends, release comparison, GitHub traffic and the age of the latest data.
-  It needs Grafana 8.3 or newer (tested with 11.6) and the data source can be switched at the top.
 - `grafana_dashboard.json`: cumulative and daily Grafana downloads for each version.
 - `github_dashboard.json`: repository views and daily downloads for each GitHub release.
 
-The overview counts the downloads found by a nightly crawl for the day before, while the other two dashboards
-show them on the day of the crawl.
+They are tested with Grafana 8.5, 11.6 and 12.0. Days are in UTC, and the downloads found by a nightly crawl
+count for the day before.
 
 To use them, add a data source of the
 [SQLite plugin](https://grafana.com/grafana/plugins/frser-sqlite-datasource/) named **`PluginDB`** that
-points to the database (the dashboards refer to the data source by that name), then import the JSON files in
-Grafana (Dashboards > New > Import).
+points to the database (the dashboards select that name by default, another one can be picked at the top),
+then import the JSON files in Grafana (Dashboards > New > Import).
