@@ -18,6 +18,7 @@ const grafanaQuery = `
 		SELECT (CAST(timestamp AS INTEGER) - 43200) / 86400 * 86400 AS day, version
 		, max(downloads) AS total, max(timestamp) AS last_crawl
 		FROM grafana
+		WHERE version IS NOT NULL
 		GROUP BY 1, version
 	)
 	INSERT INTO grafana_daily (day, version, total, downloads, last_crawl)
@@ -33,7 +34,7 @@ const githubReleasesQuery = `
 		SELECT (CAST(timestamp AS INTEGER) - 43200) / 86400 * 86400 AS day, tag, asset_name
 		, max(downloads) AS total, max(timestamp) AS last_crawl
 		FROM github_releases
-		WHERE asset_name LIKE '%.zip'
+		WHERE asset_name LIKE '%.zip' AND tag IS NOT NULL
 		GROUP BY 1, tag, asset_name
 	)
 	INSERT INTO github_releases_daily (day, tag, asset_name, total, downloads, last_crawl)
