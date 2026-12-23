@@ -3,7 +3,10 @@
     "list": [
       {
         "builtIn": 1,
-        "datasource": "-- Grafana --",
+        "datasource": {
+          "type": "grafana",
+          "uid": "-- Grafana --"
+        },
         "enable": true,
         "hide": true,
         "iconColor": "rgba(0, 211, 255, 1)",
@@ -15,207 +18,146 @@
   "editable": true,
   "gnetId": null,
   "graphTooltip": 0,
-  "id": 2,
+  "id": null,
   "links": [],
   "panels": [
     {
-      "aliasColors": {},
-      "bars": false,
-      "dashLength": 10,
-      "dashes": false,
-      "datasource": "PluginDB",
-      "fieldConfig": {
-        "defaults": {
-          "displayName": "${__field.labels.version}\t"
-        },
-        "overrides": []
-      },
-      "fill": 1,
-      "fillGradient": 0,
+      "id": 2,
+      "title": "Download Count Cumulative",
+      "description": "Total downloads of each version, stacked. A nightly crawl counts for the day before. ",
+      "type": "timeseries",
       "gridPos": {
         "h": 9,
         "w": 24,
         "x": 0,
         "y": 0
       },
-      "hiddenSeries": false,
-      "id": 2,
-      "legend": {
-        "avg": false,
-        "current": false,
-        "max": false,
-        "min": false,
-        "show": true,
-        "total": false,
-        "values": false
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "${datasource}"
       },
-      "lines": true,
-      "linewidth": 1,
-      "nullPointMode": "null",
-      "options": {
-        "alertThreshold": false
-      },
-      "percentage": false,
-      "pluginVersion": "7.5.5",
-      "pointradius": 2,
-      "points": true,
-      "renderer": "flot",
-      "seriesOverrides": [],
-      "spaceLength": 10,
-      "stack": true,
-      "steppedLine": false,
       "targets": [
         {
-          "queryText": "SELECT (CAST(timestamp AS INTEGER) / 86400) * 86400 AS day, version, avg(downloads) from grafana\nWHERE timestamp > $__from / 1000 and timestamp <= $__to / 1000\nGROUP BY day, version\nORDER BY day ASC, version DESC;",
-          "queryType": "time series",
-          "rawQueryText": "SELECT (CAST(timestamp AS INTEGER) / 86400) * 86400 AS day, version, avg(downloads) from grafana\nWHERE timestamp > $__from / 1000 and timestamp <= $__to / 1000\nGROUP BY day, version\nORDER BY day ASC, version DESC;",
           "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "${datasource}"
+          },
+          "queryType": "time series",
+          "queryText": "WITH snapshots AS (\n    -- the counters are totals; a nightly run mostly reflects the day before, hence the 12h shift\n    SELECT (CAST(timestamp AS INTEGER) - 43200) / 86400 * 86400 AS day, version, max(downloads) AS total\n    FROM grafana\n    GROUP BY 1, version\n)\n, deltas AS (\n    -- something that appears after the first crawl is new, so all of its downloads count\n    SELECT day, version, total, max(0, total - coalesce(\n        lag(total) OVER (PARTITION BY version ORDER BY day)\n        , CASE WHEN day > (SELECT min(day) FROM snapshots) THEN 0 END\n    )) AS downloads\n    FROM snapshots\n)\nSELECT day, version, total AS downloads\nFROM snapshots WHERE day >= $__from / 1000 AND day <= $__to / 1000\nORDER BY day, version DESC",
+          "rawQueryText": "WITH snapshots AS (\n    -- the counters are totals; a nightly run mostly reflects the day before, hence the 12h shift\n    SELECT (CAST(timestamp AS INTEGER) - 43200) / 86400 * 86400 AS day, version, max(downloads) AS total\n    FROM grafana\n    GROUP BY 1, version\n)\n, deltas AS (\n    -- something that appears after the first crawl is new, so all of its downloads count\n    SELECT day, version, total, max(0, total - coalesce(\n        lag(total) OVER (PARTITION BY version ORDER BY day)\n        , CASE WHEN day > (SELECT min(day) FROM snapshots) THEN 0 END\n    )) AS downloads\n    FROM snapshots\n)\nSELECT day, version, total AS downloads\nFROM snapshots WHERE day >= $__from / 1000 AND day <= $__to / 1000\nORDER BY day, version DESC",
           "timeColumns": [
             "day"
           ]
         }
       ],
-      "thresholds": [],
-      "timeFrom": null,
-      "timeRegions": [],
-      "timeShift": null,
-      "title": "Download Count Cumulative",
-      "tooltip": {
-        "shared": true,
-        "sort": 0,
-        "value_type": "individual"
-      },
-      "type": "graph",
-      "xaxis": {
-        "buckets": null,
-        "mode": "time",
-        "name": null,
-        "show": true,
-        "values": []
-      },
-      "yaxes": [
-        {
-          "format": "short",
-          "label": null,
-          "logBase": 1,
-          "max": null,
-          "min": null,
-          "show": true
-        },
-        {
-          "format": "short",
-          "label": null,
-          "logBase": 1,
-          "max": null,
-          "min": null,
-          "show": true
-        }
-      ],
-      "yaxis": {
-        "align": false,
-        "alignLevel": null
-      }
-    },
-    {
-      "aliasColors": {},
-      "bars": false,
-      "dashLength": 10,
-      "dashes": false,
-      "datasource": "PluginDB",
       "fieldConfig": {
         "defaults": {
-          "displayName": "${__field.labels.version}\t"
+          "unit": "short",
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 10,
+            "showPoints": "always",
+            "pointSize": 4,
+            "spanNulls": false,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
+          },
+          "displayName": "${__field.labels.version}"
         },
         "overrides": []
       },
-      "fill": 1,
-      "fillGradient": 0,
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 5,
+      "title": "Download Count Daily",
+      "description": "New downloads of each version, stacked. A nightly crawl counts for the day before. After missed crawls the first day contains the downloads of all missed days.",
+      "type": "timeseries",
       "gridPos": {
         "h": 9,
         "w": 24,
         "x": 0,
         "y": 9
       },
-      "hiddenSeries": false,
-      "id": 5,
-      "legend": {
-        "avg": false,
-        "current": false,
-        "max": false,
-        "min": false,
-        "show": true,
-        "total": false,
-        "values": false
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "${datasource}"
       },
-      "lines": true,
-      "linewidth": 1,
-      "nullPointMode": "null",
-      "options": {
-        "alertThreshold": true
-      },
-      "percentage": false,
-      "pluginVersion": "7.5.5",
-      "pointradius": 2,
-      "points": true,
-      "renderer": "flot",
-      "seriesOverrides": [],
-      "spaceLength": 10,
-      "stack": true,
-      "steppedLine": false,
       "targets": [
         {
-          "queryText": "WITH daily_data AS (\n    SELECT (CAST(timestamp AS INTEGER) / 86400) * 86400 AS day, version, avg(downloads) as downloads \n    FROM grafana\n    WHERE timestamp > $__from / 1000 and timestamp <= $__to / 1000\n    GROUP BY day, version\n)\nSELECT day, version, downloads - lag(downloads) over (PARTITION BY version ORDER BY day) as daily_downloads\nfrom daily_data\nORDER BY day ASC, version desc;",
-          "queryType": "time series",
-          "rawQueryText": "WITH daily_data AS (\n    SELECT (CAST(timestamp AS INTEGER) / 86400) * 86400 AS day, version, avg(downloads) as downloads \n    FROM grafana\n    WHERE timestamp > $__from / 1000 and timestamp <= $__to / 1000\n    GROUP BY day, version\n)\nSELECT day, version, downloads - lag(downloads) over (PARTITION BY version ORDER BY day) as daily_downloads\nfrom daily_data\nORDER BY day ASC, version desc;",
           "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "${datasource}"
+          },
+          "queryType": "time series",
+          "queryText": "WITH snapshots AS (\n    -- the counters are totals; a nightly run mostly reflects the day before, hence the 12h shift\n    SELECT (CAST(timestamp AS INTEGER) - 43200) / 86400 * 86400 AS day, version, max(downloads) AS total\n    FROM grafana\n    GROUP BY 1, version\n)\n, deltas AS (\n    -- something that appears after the first crawl is new, so all of its downloads count\n    SELECT day, version, total, max(0, total - coalesce(\n        lag(total) OVER (PARTITION BY version ORDER BY day)\n        , CASE WHEN day > (SELECT min(day) FROM snapshots) THEN 0 END\n    )) AS downloads\n    FROM snapshots\n)\nSELECT day, version, downloads\nFROM deltas WHERE day >= $__from / 1000 AND day <= $__to / 1000 AND downloads IS NOT NULL\nORDER BY day, version DESC",
+          "rawQueryText": "WITH snapshots AS (\n    -- the counters are totals; a nightly run mostly reflects the day before, hence the 12h shift\n    SELECT (CAST(timestamp AS INTEGER) - 43200) / 86400 * 86400 AS day, version, max(downloads) AS total\n    FROM grafana\n    GROUP BY 1, version\n)\n, deltas AS (\n    -- something that appears after the first crawl is new, so all of its downloads count\n    SELECT day, version, total, max(0, total - coalesce(\n        lag(total) OVER (PARTITION BY version ORDER BY day)\n        , CASE WHEN day > (SELECT min(day) FROM snapshots) THEN 0 END\n    )) AS downloads\n    FROM snapshots\n)\nSELECT day, version, downloads\nFROM deltas WHERE day >= $__from / 1000 AND day <= $__to / 1000 AND downloads IS NOT NULL\nORDER BY day, version DESC",
           "timeColumns": [
             "day"
           ]
         }
       ],
-      "thresholds": [],
-      "timeFrom": null,
-      "timeRegions": [],
-      "timeShift": null,
-      "title": "Download Count Daily",
-      "tooltip": {
-        "shared": true,
-        "sort": 0,
-        "value_type": "individual"
-      },
-      "type": "graph",
-      "xaxis": {
-        "buckets": null,
-        "mode": "time",
-        "name": null,
-        "show": true,
-        "values": []
-      },
-      "yaxes": [
-        {
-          "format": "short",
-          "label": null,
-          "logBase": 1,
-          "max": null,
-          "min": null,
-          "show": true
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 10,
+            "showPoints": "always",
+            "pointSize": 4,
+            "spanNulls": false,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
+          },
+          "displayName": "${__field.labels.version}"
         },
-        {
-          "format": "short",
-          "label": null,
-          "logBase": 1,
-          "max": null,
-          "min": null,
-          "show": true
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
         }
-      ],
-      "yaxis": {
-        "align": false,
-        "alignLevel": null
       }
     },
     {
-      "datasource": "-- Dashboard --",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "${datasource}"
+      },
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -232,41 +174,15 @@
               {
                 "color": "green",
                 "value": null
-              },
-              {
-                "color": "red",
-                "value": 80
               }
             ]
           },
           "unit": "locale"
         },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "version"
-            },
-            "properties": [
-              {
-                "id": "mappings",
-                "value": [
-                  {
-                    "from": "",
-                    "id": 1,
-                    "text": "All Versions",
-                    "to": "",
-                    "type": 1,
-                    "value": "0"
-                  }
-                ]
-              }
-            ]
-          }
-        ]
+        "overrides": []
       },
       "gridPos": {
-        "h": 3,
+        "h": 4,
         "w": 24,
         "x": 0,
         "y": 18
@@ -278,36 +194,29 @@
       "pluginVersion": "7.5.5",
       "targets": [
         {
-          "panelId": 3,
-          "queryText": "\n    SELECT CAST(strftime('%s', 'now', '-1 minute') as INTEGER) as time, 4 as value\n    WHERE time >= 1234 and time < 134567\n  ",
-          "queryType": "table",
-          "rawQueryText": "SELECT CAST(strftime('%s', 'now', '-1 minute') as INTEGER) as time, 4 as value \nWHERE time >= $__from / 1000 and time < $__to / 1000",
           "refId": "A",
-          "timeColumns": [
-            "time",
-            "ts"
-          ]
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "${datasource}"
+          },
+          "queryType": "table",
+          "queryText": "WITH snapshots AS (\n    -- the counters are totals; a nightly run mostly reflects the day before, hence the 12h shift\n    SELECT (CAST(timestamp AS INTEGER) - 43200) / 86400 * 86400 AS day, version, max(downloads) AS total\n    FROM grafana\n    GROUP BY 1, version\n)\n, deltas AS (\n    -- something that appears after the first crawl is new, so all of its downloads count\n    SELECT day, version, total, max(0, total - coalesce(\n        lag(total) OVER (PARTITION BY version ORDER BY day)\n        , CASE WHEN day > (SELECT min(day) FROM snapshots) THEN 0 END\n    )) AS downloads\n    FROM snapshots\n)\nSELECT 'All Versions' AS version, sum(total) AS downloads, sum(downloads) AS daily_downloads\nFROM deltas\nWHERE day = (SELECT max(day) FROM snapshots)",
+          "rawQueryText": "WITH snapshots AS (\n    -- the counters are totals; a nightly run mostly reflects the day before, hence the 12h shift\n    SELECT (CAST(timestamp AS INTEGER) - 43200) / 86400 * 86400 AS day, version, max(downloads) AS total\n    FROM grafana\n    GROUP BY 1, version\n)\n, deltas AS (\n    -- something that appears after the first crawl is new, so all of its downloads count\n    SELECT day, version, total, max(0, total - coalesce(\n        lag(total) OVER (PARTITION BY version ORDER BY day)\n        , CASE WHEN day > (SELECT min(day) FROM snapshots) THEN 0 END\n    )) AS downloads\n    FROM snapshots\n)\nSELECT 'All Versions' AS version, sum(total) AS downloads, sum(downloads) AS daily_downloads\nFROM deltas\nWHERE day = (SELECT max(day) FROM snapshots)",
+          "timeColumns": []
         }
       ],
       "timeFrom": null,
       "timeShift": null,
       "title": "Total Downloads",
-      "transformations": [
-        {
-          "id": "reduce",
-          "options": {
-            "includeTimeField": false,
-            "mode": "reduceFields",
-            "reducers": [
-              "sum"
-            ]
-          }
-        }
-      ],
-      "type": "table"
+      "transformations": [],
+      "type": "table",
+      "description": "Sum over all versions of the latest crawl, independent of the selected time range."
     },
     {
-      "datasource": "PluginDB",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "${datasource}"
+      },
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -324,13 +233,10 @@
               {
                 "color": "green",
                 "value": null
-              },
-              {
-                "color": "red",
-                "value": 80
               }
             ]
-          }
+          },
+          "unit": "locale"
         },
         "overrides": []
       },
@@ -338,7 +244,7 @@
         "h": 14,
         "w": 24,
         "x": 0,
-        "y": 21
+        "y": 22
       },
       "id": 3,
       "options": {
@@ -347,12 +253,16 @@
       "pluginVersion": "7.5.5",
       "targets": [
         {
-          "queryText": "WITH ranked_daily_data AS (\n    SELECT\n        (CAST(timestamp AS INTEGER) / 86400) * 86400 AS day\n        , version\n        , avg(downloads) as downloads\n        , downloads - lead(downloads) over (PARTITION BY version ORDER BY timestamp DESC) as daily_downloads\n       , ROW_NUMBER() OVER (PARTITION BY version ORDER BY timestamp DESC) AS number\n    FROM grafana\n    WHERE timestamp > $__from / 1000\n    GROUP BY 1, version\n)\nSELECT day, version, downloads, daily_downloads\nFROM ranked_daily_data\nWHERE number =1\nORDER BY version DESC",
-          "queryType": "table",
-          "rawQueryText": "WITH ranked_daily_data AS (\n    SELECT\n        (CAST(timestamp AS INTEGER) / 86400) * 86400 AS day\n        , version\n        , avg(downloads) as downloads\n        , downloads - lead(downloads) over (PARTITION BY version ORDER BY timestamp DESC) as daily_downloads\n       , ROW_NUMBER() OVER (PARTITION BY version ORDER BY timestamp DESC) AS number\n    FROM grafana\n    WHERE timestamp > $__from / 1000\n    GROUP BY 1, version\n)\nSELECT day, version, downloads, daily_downloads\nFROM ranked_daily_data\nWHERE number =1\nORDER BY version DESC",
           "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "${datasource}"
+          },
+          "queryType": "table",
+          "queryText": "WITH snapshots AS (\n    -- the counters are totals; a nightly run mostly reflects the day before, hence the 12h shift\n    SELECT (CAST(timestamp AS INTEGER) - 43200) / 86400 * 86400 AS day, version, max(downloads) AS total\n    FROM grafana\n    GROUP BY 1, version\n)\n, deltas AS (\n    -- something that appears after the first crawl is new, so all of its downloads count\n    SELECT day, version, total, max(0, total - coalesce(\n        lag(total) OVER (PARTITION BY version ORDER BY day)\n        , CASE WHEN day > (SELECT min(day) FROM snapshots) THEN 0 END\n    )) AS downloads\n    FROM snapshots\n)\n, version_order AS (\n    -- numeric sort key, so that 3.10.0 is newer than 3.9.0\n    SELECT version, CASE WHEN json_valid(arr) THEN\n        coalesce(json_extract(arr, '$[0]'), 0) * 1000000\n        + coalesce(json_extract(arr, '$[1]'), 0) * 1000\n        + coalesce(json_extract(arr, '$[2]'), 0)\n    ELSE 0 END AS sort_key\n    FROM (SELECT DISTINCT version, '[' || replace(version, '.', ',') || ']' AS arr FROM snapshots)\n)\nSELECT (SELECT max(timestamp) FROM grafana g WHERE g.version = deltas.version) AS last_crawl\n, version, total AS downloads, downloads AS daily_downloads\nFROM deltas JOIN version_order USING (version)\nWHERE day = (SELECT max(day) FROM snapshots)\nORDER BY sort_key DESC",
+          "rawQueryText": "WITH snapshots AS (\n    -- the counters are totals; a nightly run mostly reflects the day before, hence the 12h shift\n    SELECT (CAST(timestamp AS INTEGER) - 43200) / 86400 * 86400 AS day, version, max(downloads) AS total\n    FROM grafana\n    GROUP BY 1, version\n)\n, deltas AS (\n    -- something that appears after the first crawl is new, so all of its downloads count\n    SELECT day, version, total, max(0, total - coalesce(\n        lag(total) OVER (PARTITION BY version ORDER BY day)\n        , CASE WHEN day > (SELECT min(day) FROM snapshots) THEN 0 END\n    )) AS downloads\n    FROM snapshots\n)\n, version_order AS (\n    -- numeric sort key, so that 3.10.0 is newer than 3.9.0\n    SELECT version, CASE WHEN json_valid(arr) THEN\n        coalesce(json_extract(arr, '$[0]'), 0) * 1000000\n        + coalesce(json_extract(arr, '$[1]'), 0) * 1000\n        + coalesce(json_extract(arr, '$[2]'), 0)\n    ELSE 0 END AS sort_key\n    FROM (SELECT DISTINCT version, '[' || replace(version, '.', ',') || ']' AS arr FROM snapshots)\n)\nSELECT (SELECT max(timestamp) FROM grafana g WHERE g.version = deltas.version) AS last_crawl\n, version, total AS downloads, downloads AS daily_downloads\nFROM deltas JOIN version_order USING (version)\nWHERE day = (SELECT max(day) FROM snapshots)\nORDER BY sort_key DESC",
           "timeColumns": [
-            "day"
+            "last_crawl"
           ]
         }
       ],
@@ -360,22 +270,41 @@
       "timeShift": null,
       "title": "Latest Download Count Per Version",
       "transformations": [],
-      "type": "table"
+      "type": "table",
+      "description": "Counts of the latest crawl, independent of the selected time range."
     }
   ],
-  "refresh": false,
-  "schemaVersion": 27,
+  "refresh": "",
+  "schemaVersion": 36,
   "style": "dark",
   "tags": [],
   "templating": {
-    "list": []
+    "list": [
+      {
+        "name": "datasource",
+        "label": "Data source",
+        "type": "datasource",
+        "query": "frser-sqlite-datasource",
+        "regex": "",
+        "current": {
+          "selected": true,
+          "text": "PluginDB",
+          "value": "PluginDB"
+        },
+        "hide": 0,
+        "includeAll": false,
+        "multi": false,
+        "options": [],
+        "refresh": 1
+      }
+    ]
   },
   "time": {
     "from": "now-7d",
     "to": "now"
   },
   "timepicker": {},
-  "timezone": "",
+  "timezone": "utc",
   "title": "Grafana Downloads",
   "uid": "z5l7f4WRk",
   "version": 8
