@@ -159,6 +159,45 @@ the Grafana user `admin` once per dashboard and overwrites dashboards that were 
 for d in overview grafana github; do (echo '{"overwrite":true,"dashboard":'; curl -s https://raw.githubusercontent.com/fr-ser/grafana-plugin-data-crawler/main/dashboards/${d}_dashboard.json; echo '}') | curl -s -u admin -H 'Content-Type: application/json' -d @- http://localhost:3000/api/dashboards/db; echo; done
 ```
 
+## Deploying with GitHub Actions
+
+The `deploy` job in `.github/workflows/ci_cd.yml` runs `make deploy` after every push to `main` that passes the tests.
+It can also be started by hand (Actions > CI > Run workflow). It is skipped until it is set up as follows.
+
+It updates an existing installation, so do the [first deployment](#deployment) by hand. The dashboards still have to be
+imported into Grafana by hand when they change.
+
+1. **Tailscale**: GitHub cannot reach a device in a home network. [Tailscale](https://tailscale.com) connects both
+   without opening a port to the internet.
+   - [Install it](https://tailscale.com/kb/1174/install-debian-bookworm) on the device, run `sudo tailscale up`, and
+     disable the key expiry of the device in the admin console. `tailscale ip -4` shows its address.
+   - Add the tag `tag:ci` to the access controls. It is best to only allow it to reach port 22 of the device, as the
+     default policy allows access to everything.
+   - Create an OAuth client with the writable scope `auth_keys` and the tag `tag:ci`.
+2. **SSH key**: create a key that is only used for this, on your computer:
+
+   ```sh
+   ssh-keygen -t ed25519 -N '' -C github-deploy -f github-deploy
+   ```
+
+   Add the content of `github-deploy.pub` as a line to `~/.ssh/authorized_keys` on the device, with `restrict ` in front
+   of it. This turns off everything that the deployment does not need, e.g. port forwarding.
+3. **GitHub**: create the environment `raspberry-pi` (Settings > Environments), limit its deployment branches to `main`
+   and add these secrets to it:
+
+   | Secret               | Value                                                                              |
+   | -------------------- | ---------------------------------------------------------------------------------- |
+   | `TS_OAUTH_CLIENT_ID` | ID of the Tailscale OAuth client                                                   |
+   | `TS_OAUTH_SECRET`    | Secret of the Tailscale OAuth client                                               |
+   | `SSH_PRIVATE_KEY`    | Content of the file `github-deploy`. Delete the file afterwards                    |
+   | `SSH_KNOWN_HOSTS`    | Output of `ssh-keyscan -t ed25519 <Tailscale address>`, run in the home network    |
+   | `HOST_IP`            | Tailscale address of the device                                                    |
+   | `HOST_USER`          | User on the device                                                                 |
+   | `HOST_DIR`           | Folder of the installation, relative to the home folder                            |
+
+4. Set the repository **variable** `DEPLOY_ENABLED` to `true` (Settings > Secrets and variables > Actions > Variables).
+   Remove it to turn the deployment off again.
+
 ## Running Grafana on a Raspberry Pi Zero 2
 
 The crawler itself needs little memory (`load_grafana` peaks at about 16 MB), but Grafana is a tight fit for the

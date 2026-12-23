@@ -4,6 +4,8 @@ on:
   push:
     branches:
       - "**"
+  # to deploy again by hand (only does so on the main branch)
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -61,3 +63,54 @@ jobs:
           check-latest: true
 
       - run: make audit
+
+  # Runs once DEPLOY_ENABLED is set. The README describes the setup.
+  deploy:
+    needs: [test, audit]
+    if: github.ref == 'refs/heads/main' && vars.DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # contains the secrets
+    environment: raspberry-pi
+    # never run two deployments at once and never stop one half way
+    concurrency:
+      group: deploy
+      cancel-in-progress: false
+
+    steps:
+      - name: Check out repository code
+        uses: actions/checkout@v5
+
+      - name: Setup Go
+        uses: actions/setup-go@v6
+        with:
+          # not the version from go.mod, as that is the minimum and lacks the latest security fixes
+          go-version: stable
+          check-latest: true
+
+      # before connecting, as the build takes the longest and does not need access to the device
+      - run: make build-raspberry
+
+      - name: Setup SSH
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          install -d -m 700 ~/.ssh
+          (umask 077 && printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519)
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      # the device is in a home network, which GitHub cannot reach directly
+      - name: Connect to the Tailscale network
+        uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c # v4.4.0
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: tag:ci
+          ping: ${{ secrets.HOST_IP }}
+
+      - run: make deploy
+        env:
+          HOST_IP: ${{ secrets.HOST_IP }}
+          HOST_USER: ${{ secrets.HOST_USER }}
+          HOST_DIR: ${{ secrets.HOST_DIR }}
