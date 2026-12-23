@@ -167,13 +167,8 @@ It can also be started by hand (Actions > CI > Run workflow). It is skipped unti
 It updates an existing installation, so do the [first deployment](#deployment) by hand. The dashboards still have to be
 imported into Grafana by hand when they change.
 
-1. **Tailscale**: GitHub cannot reach a device in a home network. [Tailscale](https://tailscale.com) connects both
-   without opening a port to the internet.
-   - [Install it](https://tailscale.com/kb/1174/install-debian-bookworm) on the device, run `sudo tailscale up`, and
-     disable the key expiry of the device in the admin console. `tailscale ip -4` shows its address.
-   - Add the tag `tag:ci` to the access controls. It is best to only allow it to reach port 22 of the device, as the
-     default policy allows access to everything.
-   - Create an OAuth client with the writable scope `auth_keys` and the tag `tag:ci`.
+1. **Access**: SSH on the device has to be reachable from the internet. As anybody can then try to log in, only allow
+   keys: set `PasswordAuthentication no` in `/etc/ssh/sshd_config`, after checking that the login with your own key works.
 2. **SSH key**: create a key that is only used for this, on your computer:
 
    ```sh
@@ -185,15 +180,14 @@ imported into Grafana by hand when they change.
 3. **GitHub**: create the environment `raspberry-pi` (Settings > Environments), limit its deployment branches to `main`
    and add these secrets to it:
 
-   | Secret               | Value                                                                              |
-   | -------------------- | ---------------------------------------------------------------------------------- |
-   | `TS_OAUTH_CLIENT_ID` | ID of the Tailscale OAuth client                                                   |
-   | `TS_OAUTH_SECRET`    | Secret of the Tailscale OAuth client                                               |
-   | `SSH_PRIVATE_KEY`    | Content of the file `github-deploy`. Delete the file afterwards                    |
-   | `SSH_KNOWN_HOSTS`    | Output of `ssh-keyscan -t ed25519 <Tailscale address>`, run in the home network    |
-   | `HOST_IP`            | Tailscale address of the device                                                    |
-   | `HOST_USER`          | User on the device                                                                 |
-   | `HOST_DIR`           | Folder of the installation, relative to the home folder                            |
+   | Secret            | Value                                                                                |
+   | ----------------- | ------------------------------------------------------------------------------------ |
+   | `SSH_PRIVATE_KEY` | Content of the file `github-deploy`. Delete the file afterwards                      |
+   | `SSH_KNOWN_HOSTS` | Output of `ssh-keyscan -t ed25519 -p <port> <HOST_IP>`                               |
+   | `SSH_PORT`        | Public SSH port. Only needed if it is not 22                                         |
+   | `HOST_IP`         | Public address or host name of the device                                            |
+   | `HOST_USER`       | User on the device                                                                   |
+   | `HOST_DIR`        | Folder of the installation, relative to the home folder                              |
 
 4. Set the repository **variable** `DEPLOY_ENABLED` to `true` (Settings > Secrets and variables > Actions > Variables).
    Remove it to turn the deployment off again.
