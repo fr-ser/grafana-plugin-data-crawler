@@ -3,7 +3,6 @@ package main
 import (
 	"fmt"
 	"os"
-	"strings"
 
 	"github.com/caarlos0/env/v6"
 
@@ -18,14 +17,14 @@ type AppConfig struct {
 	LogMaxSizeBytes int64  `env:"LOG_MAX_SIZE_BYTES" envDefault:"5000000"`
 	LogLevel        string `env:"LOG_LEVEL" envDefault:"info"`
 
-	DropboxToken string `env:"DROPBOX_TOKEN,file" envDefault:"./.dropbox_token"`
+	// only the location, so that a missing file is reported in the log
+	DropboxTokenLocation string `env:"DROPBOX_TOKEN" envDefault:"./.dropbox_token"`
 }
 
 func loadConfig() (config AppConfig, err error) {
 	if err := env.Parse(&config); err != nil {
 		return config, fmt.Errorf("error loading configuration: %v", err)
 	}
-	config.DropboxToken = strings.TrimSuffix(config.DropboxToken, "\n")
 
 	return config, nil
 }
@@ -44,17 +43,24 @@ func main() {
 
 	logger.Info("app started")
 
+	dropboxToken, err := utils.ReadToken(appConfig.DropboxTokenLocation)
+	if err != nil {
+		logger.Fatal(err)
+	}
+
 	err = backup.CheckDatabaseConsistency(appConfig.DatabaseLocation)
 	if err != nil {
 		logger.Fatal(err)
 	}
 	logger.Info("database is valid")
 
-	err = backup.UploadDatabase(appConfig.DatabaseLocation, appConfig.DropboxToken)
+	err = backup.UploadDatabase(appConfig.DatabaseLocation, dropboxToken)
 	if err != nil {
 		logger.Fatal(err)
 	}
 	logger.Info("database uploaded")
+
+	logger.Info("app finished")
 
 	_ = logger.Sync()
 }
