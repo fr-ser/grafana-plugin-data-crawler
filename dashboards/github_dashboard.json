@@ -3,7 +3,10 @@
     "list": [
       {
         "builtIn": 1,
-        "datasource": "-- Grafana --",
+        "datasource": {
+          "type": "grafana",
+          "uid": "-- Grafana --"
+        },
         "enable": true,
         "hide": true,
         "iconColor": "rgba(0, 211, 255, 1)",
@@ -15,208 +18,145 @@
   "editable": true,
   "gnetId": null,
   "graphTooltip": 0,
-  "id": 4,
+  "id": null,
   "links": [],
   "panels": [
     {
-      "aliasColors": {},
-      "bars": false,
-      "dashLength": 10,
-      "dashes": false,
-      "datasource": "PluginDB",
-      "fieldConfig": {
-        "defaults": {
-          "displayName": "${__field.name}\t"
-        },
-        "overrides": []
-      },
-      "fill": 1,
-      "fillGradient": 1,
+      "id": 2,
+      "title": "Github Views",
+      "description": "Page views of the GitHub repository. The latest day can still grow.",
+      "type": "timeseries",
       "gridPos": {
         "h": 9,
         "w": 24,
         "x": 0,
         "y": 0
       },
-      "hiddenSeries": false,
-      "id": 2,
-      "legend": {
-        "avg": false,
-        "current": false,
-        "max": false,
-        "min": false,
-        "show": true,
-        "total": false,
-        "values": false
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "${datasource}"
       },
-      "lines": true,
-      "linewidth": 1,
-      "nullPointMode": "null",
-      "options": {
-        "alertThreshold": false
-      },
-      "percentage": false,
-      "pluginVersion": "7.5.5",
-      "pointradius": 2,
-      "points": true,
-      "renderer": "flot",
-      "seriesOverrides": [],
-      "spaceLength": 10,
-      "stack": false,
-      "steppedLine": false,
       "targets": [
         {
-          "queryText": "SELECT (CAST(timestamp AS INTEGER) / 86400) * 86400 AS day, avg(uniques), avg(count) from github_traffic_views\nWHERE timestamp > $__from / 1000 and timestamp <= $__to / 1000\nGROUP BY day\nORDER BY day ASC;",
-          "queryType": "time series",
-          "rawQueryText": "SELECT (CAST(timestamp AS INTEGER) / 86400) * 86400 AS day, avg(uniques), avg(count) from github_traffic_views\nWHERE timestamp > $__from / 1000 and timestamp <= $__to / 1000\nGROUP BY day\nORDER BY day ASC;",
           "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "${datasource}"
+          },
+          "queryType": "time series",
+          "queryText": "SELECT timestamp / 86400 * 86400 AS day, sum(uniques) AS \"Unique visitors\", sum(count) AS \"Views\"\nFROM github_traffic_views\nWHERE timestamp >= $__from / 1000 AND timestamp <= $__to / 1000\nGROUP BY 1 ORDER BY 1",
+          "rawQueryText": "SELECT timestamp / 86400 * 86400 AS day, sum(uniques) AS \"Unique visitors\", sum(count) AS \"Views\"\nFROM github_traffic_views\nWHERE timestamp >= $__from / 1000 AND timestamp <= $__to / 1000\nGROUP BY 1 ORDER BY 1",
           "timeColumns": [
             "day"
           ]
         }
       ],
-      "thresholds": [],
-      "timeFrom": null,
-      "timeRegions": [],
-      "timeShift": null,
-      "title": "Github Views",
-      "tooltip": {
-        "shared": true,
-        "sort": 0,
-        "value_type": "individual"
-      },
-      "type": "graph",
-      "xaxis": {
-        "buckets": null,
-        "mode": "time",
-        "name": null,
-        "show": true,
-        "values": []
-      },
-      "yaxes": [
-        {
-          "format": "short",
-          "label": null,
-          "logBase": 1,
-          "max": null,
-          "min": null,
-          "show": true
-        },
-        {
-          "format": "short",
-          "label": null,
-          "logBase": 1,
-          "max": null,
-          "min": null,
-          "show": true
-        }
-      ],
-      "yaxis": {
-        "align": false,
-        "alignLevel": null
-      }
-    },
-    {
-      "aliasColors": {},
-      "bars": false,
-      "dashLength": 10,
-      "dashes": false,
-      "datasource": "PluginDB",
       "fieldConfig": {
         "defaults": {
-          "displayName": "${__field.labels.tag}\t"
+          "unit": "short",
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 10,
+            "showPoints": "always",
+            "pointSize": 4,
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
+          }
         },
         "overrides": []
       },
-      "fill": 1,
-      "fillGradient": 0,
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 3,
+      "title": "Daily Release Downloads",
+      "description": "New downloads of the zip files of each release. A nightly crawl counts for the day before. ",
+      "type": "timeseries",
       "gridPos": {
         "h": 9,
         "w": 24,
         "x": 0,
         "y": 9
       },
-      "hiddenSeries": false,
-      "id": 3,
-      "legend": {
-        "avg": false,
-        "current": false,
-        "max": false,
-        "min": false,
-        "show": true,
-        "total": false,
-        "values": false
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "${datasource}"
       },
-      "lines": true,
-      "linewidth": 1,
-      "nullPointMode": "null",
-      "options": {
-        "alertThreshold": true
-      },
-      "percentage": false,
-      "pluginVersion": "7.5.5",
-      "pointradius": 2,
-      "points": false,
-      "renderer": "flot",
-      "seriesOverrides": [],
-      "spaceLength": 10,
-      "stack": false,
-      "steppedLine": false,
       "targets": [
         {
-          "queryText": "WITH daily_data AS (\n    SELECT (CAST(timestamp AS INTEGER) / 86400) * 86400 AS day, tag, asset_name, avg(downloads) as downloads \n    FROM github_releases\n    WHERE timestamp > $__from / 1000 --and timestamp <= $__to / 1000\n    AND asset_name LIKE '%zip'\n    GROUP BY day, tag, asset_name\n)\n, daily_data_by_release AS (\n    SELECT day, tag, sum(downloads) as downloads \n    FROM daily_data\n    GROUP BY day, tag\n)\nSELECT day, tag, downloads - lag(downloads) over (PARTITION BY tag ORDER BY day) as downloads\nfrom daily_data_by_release\nORDER BY day ASC, tag desc;",
-          "queryType": "time series",
-          "rawQueryText": "WITH daily_data AS (\n    SELECT (CAST(timestamp AS INTEGER) / 86400) * 86400 AS day, tag, asset_name, avg(downloads) as downloads \n    FROM github_releases\n    WHERE timestamp > $__from / 1000 --and timestamp <= $__to / 1000\n    AND asset_name LIKE '%zip'\n    GROUP BY day, tag, asset_name\n)\n, daily_data_by_release AS (\n    SELECT day, tag, sum(downloads) as downloads \n    FROM daily_data\n    GROUP BY day, tag\n)\nSELECT day, tag, downloads - lag(downloads) over (PARTITION BY tag ORDER BY day) as downloads\nfrom daily_data_by_release\nORDER BY day ASC, tag desc;",
           "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "${datasource}"
+          },
+          "queryType": "time series",
+          "queryText": "WITH snapshots AS (\n    -- the counters are totals; a nightly run mostly reflects the day before, hence the 12h shift\n    SELECT (CAST(timestamp AS INTEGER) - 43200) / 86400 * 86400 AS day, tag, asset_name, max(downloads) AS total\n    FROM github_releases\n    WHERE asset_name LIKE '%.zip'\n    GROUP BY 1, tag, asset_name\n)\n, deltas AS (\n    -- something that appears after the first crawl is new, so all of its downloads count\n    SELECT day, tag, asset_name, total, max(0, total - coalesce(\n        lag(total) OVER (PARTITION BY tag, asset_name ORDER BY day)\n        , CASE WHEN day > (SELECT min(day) FROM snapshots) THEN 0 END\n    )) AS downloads\n    FROM snapshots\n)\nSELECT day, tag, sum(downloads) AS downloads\nFROM deltas WHERE day >= $__from / 1000 AND day <= $__to / 1000 AND downloads IS NOT NULL\nGROUP BY day, tag\nORDER BY day, tag DESC",
+          "rawQueryText": "WITH snapshots AS (\n    -- the counters are totals; a nightly run mostly reflects the day before, hence the 12h shift\n    SELECT (CAST(timestamp AS INTEGER) - 43200) / 86400 * 86400 AS day, tag, asset_name, max(downloads) AS total\n    FROM github_releases\n    WHERE asset_name LIKE '%.zip'\n    GROUP BY 1, tag, asset_name\n)\n, deltas AS (\n    -- something that appears after the first crawl is new, so all of its downloads count\n    SELECT day, tag, asset_name, total, max(0, total - coalesce(\n        lag(total) OVER (PARTITION BY tag, asset_name ORDER BY day)\n        , CASE WHEN day > (SELECT min(day) FROM snapshots) THEN 0 END\n    )) AS downloads\n    FROM snapshots\n)\nSELECT day, tag, sum(downloads) AS downloads\nFROM deltas WHERE day >= $__from / 1000 AND day <= $__to / 1000 AND downloads IS NOT NULL\nGROUP BY day, tag\nORDER BY day, tag DESC",
           "timeColumns": [
             "day"
           ]
         }
       ],
-      "thresholds": [],
-      "timeFrom": null,
-      "timeRegions": [],
-      "timeShift": null,
-      "title": "Daily Release Downloads",
-      "tooltip": {
-        "shared": true,
-        "sort": 0,
-        "value_type": "individual"
-      },
-      "transformations": [],
-      "type": "graph",
-      "xaxis": {
-        "buckets": null,
-        "mode": "time",
-        "name": null,
-        "show": true,
-        "values": []
-      },
-      "yaxes": [
-        {
-          "format": "short",
-          "label": null,
-          "logBase": 1,
-          "max": null,
-          "min": null,
-          "show": true
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "pointSize": 4,
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
+          },
+          "displayName": "${__field.labels.tag}"
         },
-        {
-          "format": "short",
-          "label": null,
-          "logBase": 1,
-          "max": null,
-          "min": null,
-          "show": true
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
         }
-      ],
-      "yaxis": {
-        "align": false,
-        "alignLevel": null
       }
     },
     {
-      "datasource": "PluginDB",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "${datasource}"
+      },
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -233,13 +173,10 @@
               {
                 "color": "green",
                 "value": null
-              },
-              {
-                "color": "red",
-                "value": 80
               }
             ]
-          }
+          },
+          "unit": "locale"
         },
         "overrides": []
       },
@@ -256,30 +193,53 @@
       "pluginVersion": "7.5.5",
       "targets": [
         {
-          "queryText": "WITH daily_data AS (\n    SELECT\n        (CAST(timestamp AS INTEGER) / 86400) * 86400 AS day\n        , tag\n        , asset_name\n        , avg(downloads) as downloads\n    FROM github_releases\n    WHERE timestamp > $__from / 1000\n    AND asset_name LIKE '%zip'\n    GROUP BY 1, tag, asset_name\n)\n, daily_data_by_release AS (\n    SELECT day, tag, sum(downloads) as downloads\n    FROM daily_data\n    GROUP BY day, tag\n)\n,  ranked_daily_data AS (\n    SELECT\n        day\n        , tag\n        , sum(downloads) as downloads\n        , downloads - lead(downloads) over (PARTITION BY tag ORDER BY day DESC) as daily_downloads\n       , ROW_NUMBER() OVER (PARTITION BY tag ORDER BY day DESC) AS number\n    FROM daily_data_by_release\n    GROUP BY day, tag\n)\nSELECT tag, downloads, daily_downloads\nFROM ranked_daily_data\nWHERE number =1\nORDER BY tag DESC",
-          "queryType": "randomWalk",
-          "rawQueryText": "WITH daily_data AS (\n    SELECT\n        (CAST(timestamp AS INTEGER) / 86400) * 86400 AS day\n        , tag\n        , asset_name\n        , avg(downloads) as downloads\n    FROM github_releases\n    WHERE timestamp > $__from / 1000\n    AND asset_name LIKE '%zip'\n    GROUP BY 1, tag, asset_name\n)\n, daily_data_by_release AS (\n    SELECT day, tag, sum(downloads) as downloads\n    FROM daily_data\n    GROUP BY day, tag\n)\n,  ranked_daily_data AS (\n    SELECT\n        day\n        , tag\n        , sum(downloads) as downloads\n        , downloads - lead(downloads) over (PARTITION BY tag ORDER BY day DESC) as daily_downloads\n       , ROW_NUMBER() OVER (PARTITION BY tag ORDER BY day DESC) AS number\n    FROM daily_data_by_release\n    GROUP BY day, tag\n)\nSELECT tag, downloads, daily_downloads\nFROM ranked_daily_data\nWHERE number =1\nORDER BY tag DESC",
           "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "${datasource}"
+          },
+          "queryType": "table",
+          "queryText": "WITH snapshots AS (\n    -- the counters are totals; a nightly run mostly reflects the day before, hence the 12h shift\n    SELECT (CAST(timestamp AS INTEGER) - 43200) / 86400 * 86400 AS day, tag, asset_name, max(downloads) AS total\n    FROM github_releases\n    WHERE asset_name LIKE '%.zip'\n    GROUP BY 1, tag, asset_name\n)\n, deltas AS (\n    -- something that appears after the first crawl is new, so all of its downloads count\n    SELECT day, tag, asset_name, total, max(0, total - coalesce(\n        lag(total) OVER (PARTITION BY tag, asset_name ORDER BY day)\n        , CASE WHEN day > (SELECT min(day) FROM snapshots) THEN 0 END\n    )) AS downloads\n    FROM snapshots\n)\n, tag_order AS (\n    -- numeric sort key, so that 3.10.0 is newer than 3.9.0\n    SELECT tag, CASE WHEN json_valid(arr) THEN\n        coalesce(json_extract(arr, '$[0]'), 0) * 1000000\n        + coalesce(json_extract(arr, '$[1]'), 0) * 1000\n        + coalesce(json_extract(arr, '$[2]'), 0)\n    ELSE 0 END AS sort_key\n    FROM (SELECT DISTINCT tag, '[' || replace(ltrim(tag, 'v'), '.', ',') || ']' AS arr FROM snapshots)\n)\nSELECT tag, sum(total) AS downloads, sum(downloads) AS daily_downloads\nFROM deltas JOIN tag_order USING (tag)\nWHERE day = (SELECT max(day) FROM snapshots)\nGROUP BY tag\nORDER BY sort_key DESC",
+          "rawQueryText": "WITH snapshots AS (\n    -- the counters are totals; a nightly run mostly reflects the day before, hence the 12h shift\n    SELECT (CAST(timestamp AS INTEGER) - 43200) / 86400 * 86400 AS day, tag, asset_name, max(downloads) AS total\n    FROM github_releases\n    WHERE asset_name LIKE '%.zip'\n    GROUP BY 1, tag, asset_name\n)\n, deltas AS (\n    -- something that appears after the first crawl is new, so all of its downloads count\n    SELECT day, tag, asset_name, total, max(0, total - coalesce(\n        lag(total) OVER (PARTITION BY tag, asset_name ORDER BY day)\n        , CASE WHEN day > (SELECT min(day) FROM snapshots) THEN 0 END\n    )) AS downloads\n    FROM snapshots\n)\n, tag_order AS (\n    -- numeric sort key, so that 3.10.0 is newer than 3.9.0\n    SELECT tag, CASE WHEN json_valid(arr) THEN\n        coalesce(json_extract(arr, '$[0]'), 0) * 1000000\n        + coalesce(json_extract(arr, '$[1]'), 0) * 1000\n        + coalesce(json_extract(arr, '$[2]'), 0)\n    ELSE 0 END AS sort_key\n    FROM (SELECT DISTINCT tag, '[' || replace(ltrim(tag, 'v'), '.', ',') || ']' AS arr FROM snapshots)\n)\nSELECT tag, sum(total) AS downloads, sum(downloads) AS daily_downloads\nFROM deltas JOIN tag_order USING (tag)\nWHERE day = (SELECT max(day) FROM snapshots)\nGROUP BY tag\nORDER BY sort_key DESC",
           "timeColumns": []
         }
       ],
       "title": "Latest Release Downloads",
-      "type": "table"
+      "type": "table",
+      "description": "Counts of the latest crawl, independent of the selected time range."
     }
   ],
-  "refresh": false,
-  "schemaVersion": 27,
+  "refresh": "",
+  "schemaVersion": 36,
   "style": "dark",
   "tags": [],
   "templating": {
-    "list": []
+    "list": [
+      {
+        "name": "datasource",
+        "label": "Data source",
+        "type": "datasource",
+        "query": "frser-sqlite-datasource",
+        "regex": "",
+        "current": {
+          "selected": true,
+          "text": "PluginDB",
+          "value": "PluginDB"
+        },
+        "hide": 0,
+        "includeAll": false,
+        "multi": false,
+        "options": [],
+        "refresh": 1
+      }
+    ]
   },
   "time": {
     "from": "now-7d",
     "to": "now"
   },
   "timepicker": {},
-  "timezone": "",
+  "timezone": "utc",
   "title": "Github Data",
   "uid": "IgnyXcmgz",
   "version": 6

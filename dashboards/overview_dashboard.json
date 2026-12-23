@@ -1,0 +1,1115 @@
+{
+  "title": "Plugin Overview",
+  "uid": "plugin-overview",
+  "description": "Downloads, releases and repository traffic of the frser-sqlite-datasource plugin",
+  "tags": [
+    "sqlite-plugin"
+  ],
+  "schemaVersion": 36,
+  "version": 1,
+  "id": null,
+  "editable": true,
+  "graphTooltip": 1,
+  "timezone": "utc",
+  "refresh": "",
+  "time": {
+    "from": "now-90d",
+    "to": "now"
+  },
+  "timepicker": {},
+  "annotations": {
+    "list": []
+  },
+  "links": [],
+  "templating": {
+    "list": [
+      {
+        "name": "datasource",
+        "label": "Data source",
+        "type": "datasource",
+        "query": "frser-sqlite-datasource",
+        "regex": "",
+        "current": {
+          "selected": true,
+          "text": "PluginDB",
+          "value": "PluginDB"
+        },
+        "hide": 0,
+        "includeAll": false,
+        "multi": false,
+        "options": [],
+        "refresh": 1
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Total Downloads",
+      "type": "stat",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "description": "All plugin downloads reported by grafana.com, over all versions, as of the latest crawl.",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "${datasource}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "${datasource}"
+          },
+          "queryType": "table",
+          "queryText": "WITH snapshots AS (\n    -- the counters are totals; a nightly run mostly reflects the day before, hence the 12h shift\n    SELECT (CAST(timestamp AS INTEGER) - 43200) / 86400 * 86400 AS day, version, max(downloads) AS total\n    FROM grafana\n    GROUP BY 1, version\n)\n, deltas AS (\n    -- something that appears after the first crawl is new, so all of its downloads count\n    SELECT day, version, total, max(0, total - coalesce(\n        lag(total) OVER (PARTITION BY version ORDER BY day)\n        , CASE WHEN day > (SELECT min(day) FROM snapshots) THEN 0 END\n    )) AS downloads\n    FROM snapshots\n)\nSELECT sum(total) AS downloads FROM snapshots WHERE day = (SELECT max(day) FROM snapshots)",
+          "rawQueryText": "WITH snapshots AS (\n    -- the counters are totals; a nightly run mostly reflects the day before, hence the 12h shift\n    SELECT (CAST(timestamp AS INTEGER) - 43200) / 86400 * 86400 AS day, version, max(downloads) AS total\n    FROM grafana\n    GROUP BY 1, version\n)\n, deltas AS (\n    -- something that appears after the first crawl is new, so all of its downloads count\n    SELECT day, version, total, max(0, total - coalesce(\n        lag(total) OVER (PARTITION BY version ORDER BY day)\n        , CASE WHEN day > (SELECT min(day) FROM snapshots) THEN 0 END\n    )) AS downloads\n    FROM snapshots\n)\nSELECT sum(total) AS downloads FROM snapshots WHERE day = (SELECT max(day) FROM snapshots)",
+          "timeColumns": []
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "noValue": "n/a"
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "textMode": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 2,
+      "title": "Downloads in Range",
+      "type": "stat",
+      "gridPos": {
+        "x": 4,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "description": "New grafana.com downloads within the selected time range.",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "${datasource}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "${datasource}"
+          },
+          "queryType": "table",
+          "queryText": "WITH snapshots AS (\n    -- the counters are totals; a nightly run mostly reflects the day before, hence the 12h shift\n    SELECT (CAST(timestamp AS INTEGER) - 43200) / 86400 * 86400 AS day, version, max(downloads) AS total\n    FROM grafana\n    GROUP BY 1, version\n)\n, deltas AS (\n    -- something that appears after the first crawl is new, so all of its downloads count\n    SELECT day, version, total, max(0, total - coalesce(\n        lag(total) OVER (PARTITION BY version ORDER BY day)\n        , CASE WHEN day > (SELECT min(day) FROM snapshots) THEN 0 END\n    )) AS downloads\n    FROM snapshots\n)\nSELECT sum(downloads) AS downloads FROM deltas WHERE day >= $__from / 1000 AND day <= $__to / 1000",
+          "rawQueryText": "WITH snapshots AS (\n    -- the counters are totals; a nightly run mostly reflects the day before, hence the 12h shift\n    SELECT (CAST(timestamp AS INTEGER) - 43200) / 86400 * 86400 AS day, version, max(downloads) AS total\n    FROM grafana\n    GROUP BY 1, version\n)\n, deltas AS (\n    -- something that appears after the first crawl is new, so all of its downloads count\n    SELECT day, version, total, max(0, total - coalesce(\n        lag(total) OVER (PARTITION BY version ORDER BY day)\n        , CASE WHEN day > (SELECT min(day) FROM snapshots) THEN 0 END\n    )) AS downloads\n    FROM snapshots\n)\nSELECT sum(downloads) AS downloads FROM deltas WHERE day >= $__from / 1000 AND day <= $__to / 1000",
+          "timeColumns": []
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "noValue": "n/a"
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "textMode": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 3,
+      "title": "Change vs Previous",
+      "type": "stat",
+      "gridPos": {
+        "x": 8,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "description": "Downloads in the selected range compared with the equally long period before it. n/a when the data does not reach back far enough.",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "${datasource}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "${datasource}"
+          },
+          "queryType": "table",
+          "queryText": "WITH snapshots AS (\n    -- the counters are totals; a nightly run mostly reflects the day before, hence the 12h shift\n    SELECT (CAST(timestamp AS INTEGER) - 43200) / 86400 * 86400 AS day, version, max(downloads) AS total\n    FROM grafana\n    GROUP BY 1, version\n)\n, deltas AS (\n    -- something that appears after the first crawl is new, so all of its downloads count\n    SELECT day, version, total, max(0, total - coalesce(\n        lag(total) OVER (PARTITION BY version ORDER BY day)\n        , CASE WHEN day > (SELECT min(day) FROM snapshots) THEN 0 END\n    )) AS downloads\n    FROM snapshots\n)\n, bounds AS (\n    -- only days with data, so that an incomplete current day does not distort the comparison\n    SELECT min(day) AS first_day, max(day) + 86400 - min(day) AS length\n    FROM deltas WHERE day >= $__from / 1000 AND day <= $__to / 1000\n)\n, periods AS (\n    SELECT sum(CASE WHEN day >= first_day THEN downloads END) AS current\n    , sum(CASE WHEN day < first_day THEN downloads END) AS previous\n    , first_day - length AS previous_start\n    FROM deltas CROSS JOIN bounds\n    WHERE day >= first_day - length AND day < first_day + length\n)\nSELECT CASE WHEN (SELECT min(day) FROM snapshots) < previous_start\n    THEN 1.0 * current / nullif(previous, 0) - 1 END AS change\nFROM periods",
+          "rawQueryText": "WITH snapshots AS (\n    -- the counters are totals; a nightly run mostly reflects the day before, hence the 12h shift\n    SELECT (CAST(timestamp AS INTEGER) - 43200) / 86400 * 86400 AS day, version, max(downloads) AS total\n    FROM grafana\n    GROUP BY 1, version\n)\n, deltas AS (\n    -- something that appears after the first crawl is new, so all of its downloads count\n    SELECT day, version, total, max(0, total - coalesce(\n        lag(total) OVER (PARTITION BY version ORDER BY day)\n        , CASE WHEN day > (SELECT min(day) FROM snapshots) THEN 0 END\n    )) AS downloads\n    FROM snapshots\n)\n, bounds AS (\n    -- only days with data, so that an incomplete current day does not distort the comparison\n    SELECT min(day) AS first_day, max(day) + 86400 - min(day) AS length\n    FROM deltas WHERE day >= $__from / 1000 AND day <= $__to / 1000\n)\n, periods AS (\n    SELECT sum(CASE WHEN day >= first_day THEN downloads END) AS current\n    , sum(CASE WHEN day < first_day THEN downloads END) AS previous\n    , first_day - length AS previous_start\n    FROM deltas CROSS JOIN bounds\n    WHERE day >= first_day - length AND day < first_day + length\n)\nSELECT CASE WHEN (SELECT min(day) FROM snapshots) < previous_start\n    THEN 1.0 * current / nullif(previous, 0) - 1 END AS change\nFROM periods",
+          "timeColumns": []
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "noValue": "n/a",
+          "decimals": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "textMode": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 4,
+      "title": "Newest Version",
+      "type": "stat",
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "description": "The newest version and its share of the grafana.com downloads in the selected range.",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "${datasource}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "${datasource}"
+          },
+          "queryType": "table",
+          "queryText": "WITH snapshots AS (\n    -- the counters are totals; a nightly run mostly reflects the day before, hence the 12h shift\n    SELECT (CAST(timestamp AS INTEGER) - 43200) / 86400 * 86400 AS day, version, max(downloads) AS total\n    FROM grafana\n    GROUP BY 1, version\n)\n, deltas AS (\n    -- something that appears after the first crawl is new, so all of its downloads count\n    SELECT day, version, total, max(0, total - coalesce(\n        lag(total) OVER (PARTITION BY version ORDER BY day)\n        , CASE WHEN day > (SELECT min(day) FROM snapshots) THEN 0 END\n    )) AS downloads\n    FROM snapshots\n)\n, version_order AS (\n    -- numeric sort key, so that 3.10.0 is newer than 3.9.0\n    SELECT version, CASE WHEN json_valid(arr) THEN\n        coalesce(json_extract(arr, '$[0]'), 0) * 1000000\n        + coalesce(json_extract(arr, '$[1]'), 0) * 1000\n        + coalesce(json_extract(arr, '$[2]'), 0)\n    ELSE 0 END AS sort_key\n    FROM (SELECT DISTINCT version, '[' || replace(version, '.', ',') || ']' AS arr FROM snapshots)\n)\n, newest AS (\n    SELECT version FROM version_order ORDER BY sort_key DESC LIMIT 1\n)\nSELECT (SELECT version FROM newest) AS version\n, 1.0 * sum(CASE WHEN version = (SELECT version FROM newest) THEN downloads END) / nullif(sum(downloads), 0) AS \"share of downloads\"\nFROM deltas WHERE day >= $__from / 1000 AND day <= $__to / 1000",
+          "rawQueryText": "WITH snapshots AS (\n    -- the counters are totals; a nightly run mostly reflects the day before, hence the 12h shift\n    SELECT (CAST(timestamp AS INTEGER) - 43200) / 86400 * 86400 AS day, version, max(downloads) AS total\n    FROM grafana\n    GROUP BY 1, version\n)\n, deltas AS (\n    -- something that appears after the first crawl is new, so all of its downloads count\n    SELECT day, version, total, max(0, total - coalesce(\n        lag(total) OVER (PARTITION BY version ORDER BY day)\n        , CASE WHEN day > (SELECT min(day) FROM snapshots) THEN 0 END\n    )) AS downloads\n    FROM snapshots\n)\n, version_order AS (\n    -- numeric sort key, so that 3.10.0 is newer than 3.9.0\n    SELECT version, CASE WHEN json_valid(arr) THEN\n        coalesce(json_extract(arr, '$[0]'), 0) * 1000000\n        + coalesce(json_extract(arr, '$[1]'), 0) * 1000\n        + coalesce(json_extract(arr, '$[2]'), 0)\n    ELSE 0 END AS sort_key\n    FROM (SELECT DISTINCT version, '[' || replace(version, '.', ',') || ']' AS arr FROM snapshots)\n)\n, newest AS (\n    SELECT version FROM version_order ORDER BY sort_key DESC LIMIT 1\n)\nSELECT (SELECT version FROM newest) AS version\n, 1.0 * sum(CASE WHEN version = (SELECT version FROM newest) THEN downloads END) / nullif(sum(downloads), 0) AS \"share of downloads\"\nFROM deltas WHERE day >= $__from / 1000 AND day <= $__to / 1000",
+          "timeColumns": []
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "noValue": "n/a",
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "textMode": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/.*/",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 5,
+      "title": "GitHub Downloads",
+      "type": "stat",
+      "gridPos": {
+        "x": 16,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "description": "New downloads of the release zip files on GitHub within the selected time range.",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "${datasource}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "${datasource}"
+          },
+          "queryType": "table",
+          "queryText": "WITH snapshots AS (\n    -- the counters are totals; a nightly run mostly reflects the day before, hence the 12h shift\n    SELECT (CAST(timestamp AS INTEGER) - 43200) / 86400 * 86400 AS day, tag, asset_name, max(downloads) AS total\n    FROM github_releases\n    WHERE asset_name LIKE '%.zip'\n    GROUP BY 1, tag, asset_name\n)\n, deltas AS (\n    -- something that appears after the first crawl is new, so all of its downloads count\n    SELECT day, tag, asset_name, total, max(0, total - coalesce(\n        lag(total) OVER (PARTITION BY tag, asset_name ORDER BY day)\n        , CASE WHEN day > (SELECT min(day) FROM snapshots) THEN 0 END\n    )) AS downloads\n    FROM snapshots\n)\nSELECT sum(downloads) AS downloads FROM deltas WHERE day >= $__from / 1000 AND day <= $__to / 1000",
+          "rawQueryText": "WITH snapshots AS (\n    -- the counters are totals; a nightly run mostly reflects the day before, hence the 12h shift\n    SELECT (CAST(timestamp AS INTEGER) - 43200) / 86400 * 86400 AS day, tag, asset_name, max(downloads) AS total\n    FROM github_releases\n    WHERE asset_name LIKE '%.zip'\n    GROUP BY 1, tag, asset_name\n)\n, deltas AS (\n    -- something that appears after the first crawl is new, so all of its downloads count\n    SELECT day, tag, asset_name, total, max(0, total - coalesce(\n        lag(total) OVER (PARTITION BY tag, asset_name ORDER BY day)\n        , CASE WHEN day > (SELECT min(day) FROM snapshots) THEN 0 END\n    )) AS downloads\n    FROM snapshots\n)\nSELECT sum(downloads) AS downloads FROM deltas WHERE day >= $__from / 1000 AND day <= $__to / 1000",
+          "timeColumns": []
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "noValue": "n/a"
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "textMode": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 6,
+      "title": "GitHub Visitors per Day",
+      "type": "stat",
+      "gridPos": {
+        "x": 20,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "description": "Average daily unique visitors of the repository. Daily uniques cannot be summed, as the same person can visit on several days.",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "${datasource}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "${datasource}"
+          },
+          "queryType": "table",
+          "queryText": "SELECT avg(uniques) AS visitors FROM github_traffic_views WHERE timestamp >= $__from / 1000 AND timestamp <= $__to / 1000",
+          "rawQueryText": "SELECT avg(uniques) AS visitors FROM github_traffic_views WHERE timestamp >= $__from / 1000 AND timestamp <= $__to / 1000",
+          "timeColumns": []
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "noValue": "n/a",
+          "decimals": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "textMode": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 7,
+      "title": "Downloads per Day",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 16,
+        "h": 9
+      },
+      "description": "grafana.com downloads of all versions. After missed crawls the first bar contains the downloads of all missed days.",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "${datasource}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "${datasource}"
+          },
+          "queryType": "time series",
+          "queryText": "WITH snapshots AS (\n    -- the counters are totals; a nightly run mostly reflects the day before, hence the 12h shift\n    SELECT (CAST(timestamp AS INTEGER) - 43200) / 86400 * 86400 AS day, version, max(downloads) AS total\n    FROM grafana\n    GROUP BY 1, version\n)\n, deltas AS (\n    -- something that appears after the first crawl is new, so all of its downloads count\n    SELECT day, version, total, max(0, total - coalesce(\n        lag(total) OVER (PARTITION BY version ORDER BY day)\n        , CASE WHEN day > (SELECT min(day) FROM snapshots) THEN 0 END\n    )) AS downloads\n    FROM snapshots\n)\n, daily AS (\n    SELECT day, sum(downloads) AS downloads FROM deltas GROUP BY day\n)\n, smoothed AS (\n    SELECT day, downloads, sum(downloads) OVER (ORDER BY day RANGE BETWEEN 518400 PRECEDING AND CURRENT ROW)\n        -- divide by calendar days instead of rows, as there can be missed crawls\n        * 1.0 / min(7, (day - min(day) OVER ()) / 86400 + 1) AS average\n    FROM daily WHERE downloads IS NOT NULL\n)\nSELECT day, downloads AS \"Downloads\", average AS \"7 day average\"\nFROM smoothed WHERE day >= $__from / 1000 AND day <= $__to / 1000 ORDER BY day",
+          "rawQueryText": "WITH snapshots AS (\n    -- the counters are totals; a nightly run mostly reflects the day before, hence the 12h shift\n    SELECT (CAST(timestamp AS INTEGER) - 43200) / 86400 * 86400 AS day, version, max(downloads) AS total\n    FROM grafana\n    GROUP BY 1, version\n)\n, deltas AS (\n    -- something that appears after the first crawl is new, so all of its downloads count\n    SELECT day, version, total, max(0, total - coalesce(\n        lag(total) OVER (PARTITION BY version ORDER BY day)\n        , CASE WHEN day > (SELECT min(day) FROM snapshots) THEN 0 END\n    )) AS downloads\n    FROM snapshots\n)\n, daily AS (\n    SELECT day, sum(downloads) AS downloads FROM deltas GROUP BY day\n)\n, smoothed AS (\n    SELECT day, downloads, sum(downloads) OVER (ORDER BY day RANGE BETWEEN 518400 PRECEDING AND CURRENT ROW)\n        -- divide by calendar days instead of rows, as there can be missed crawls\n        * 1.0 / min(7, (day - min(day) OVER ()) / 86400 + 1) AS average\n    FROM daily WHERE downloads IS NOT NULL\n)\nSELECT day, downloads AS \"Downloads\", average AS \"7 day average\"\nFROM smoothed WHERE day >= $__from / 1000 AND day <= $__to / 1000 ORDER BY day",
+          "timeColumns": [
+            "day"
+          ]
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "bars",
+            "lineWidth": 0,
+            "fillOpacity": 85,
+            "showPoints": "never",
+            "barAlignment": 0,
+            "barWidthFactor": 0.7,
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Downloads"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#3987e5"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "7 day average"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#d95926"
+                }
+              },
+              {
+                "id": "custom.drawStyle",
+                "value": "line"
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 8,
+      "title": "Average Downloads by Weekday",
+      "type": "barchart",
+      "gridPos": {
+        "x": 16,
+        "y": 4,
+        "w": 8,
+        "h": 9
+      },
+      "description": "grafana.com downloads in the selected range. Days after a missed crawl are left out.",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "${datasource}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "${datasource}"
+          },
+          "queryType": "table",
+          "queryText": "WITH snapshots AS (\n    -- the counters are totals; a nightly run mostly reflects the day before, hence the 12h shift\n    SELECT (CAST(timestamp AS INTEGER) - 43200) / 86400 * 86400 AS day, version, max(downloads) AS total\n    FROM grafana\n    GROUP BY 1, version\n)\n, deltas AS (\n    -- something that appears after the first crawl is new, so all of its downloads count\n    SELECT day, version, total, max(0, total - coalesce(\n        lag(total) OVER (PARTITION BY version ORDER BY day)\n        , CASE WHEN day > (SELECT min(day) FROM snapshots) THEN 0 END\n    )) AS downloads\n    FROM snapshots\n)\n, daily AS (\n    SELECT day, sum(downloads) AS downloads, day - lag(day) OVER (ORDER BY day) AS gap\n    FROM deltas GROUP BY day\n)\nSELECT CASE strftime('%w', day, 'unixepoch')\n    WHEN '1' THEN 'Mon' WHEN '2' THEN 'Tue' WHEN '3' THEN 'Wed' WHEN '4' THEN 'Thu'\n    WHEN '5' THEN 'Fri' WHEN '6' THEN 'Sat' ELSE 'Sun' END AS weekday\n, avg(downloads) AS downloads\nFROM daily\nWHERE day >= $__from / 1000 AND day <= $__to / 1000 AND gap = 86400 -- a longer gap mixes several weekdays\nGROUP BY 1 ORDER BY (strftime('%w', day, 'unixepoch') + 6) % 7",
+          "rawQueryText": "WITH snapshots AS (\n    -- the counters are totals; a nightly run mostly reflects the day before, hence the 12h shift\n    SELECT (CAST(timestamp AS INTEGER) - 43200) / 86400 * 86400 AS day, version, max(downloads) AS total\n    FROM grafana\n    GROUP BY 1, version\n)\n, deltas AS (\n    -- something that appears after the first crawl is new, so all of its downloads count\n    SELECT day, version, total, max(0, total - coalesce(\n        lag(total) OVER (PARTITION BY version ORDER BY day)\n        , CASE WHEN day > (SELECT min(day) FROM snapshots) THEN 0 END\n    )) AS downloads\n    FROM snapshots\n)\n, daily AS (\n    SELECT day, sum(downloads) AS downloads, day - lag(day) OVER (ORDER BY day) AS gap\n    FROM deltas GROUP BY day\n)\nSELECT CASE strftime('%w', day, 'unixepoch')\n    WHEN '1' THEN 'Mon' WHEN '2' THEN 'Tue' WHEN '3' THEN 'Wed' WHEN '4' THEN 'Thu'\n    WHEN '5' THEN 'Fri' WHEN '6' THEN 'Sat' ELSE 'Sun' END AS weekday\n, avg(downloads) AS downloads\nFROM daily\nWHERE day >= $__from / 1000 AND day <= $__to / 1000 AND gap = 86400 -- a longer gap mixes several weekdays\nGROUP BY 1 ORDER BY (strftime('%w', day, 'unixepoch') + 6) % 7",
+          "timeColumns": []
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "decimals": 0,
+          "min": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#3987e5"
+          },
+          "custom": {
+            "fillOpacity": 85,
+            "lineWidth": 0,
+            "axisGridShow": true
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "xField": "weekday",
+        "orientation": "vertical",
+        "showValue": "auto",
+        "barWidth": 0.7,
+        "barRadius": 0.1,
+        "stacking": "none",
+        "legend": {
+          "showLegend": false,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        },
+        "xTickLabelRotation": 0,
+        "xTickLabelSpacing": 0
+      }
+    },
+    {
+      "id": 9,
+      "title": "Downloads per Day by Version",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 13,
+        "w": 16,
+        "h": 9
+      },
+      "description": "The five most downloaded versions of the selected range; everything else is summed up as Other.",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "${datasource}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "${datasource}"
+          },
+          "queryType": "time series",
+          "queryText": "WITH snapshots AS (\n    -- the counters are totals; a nightly run mostly reflects the day before, hence the 12h shift\n    SELECT (CAST(timestamp AS INTEGER) - 43200) / 86400 * 86400 AS day, version, max(downloads) AS total\n    FROM grafana\n    GROUP BY 1, version\n)\n, deltas AS (\n    -- something that appears after the first crawl is new, so all of its downloads count\n    SELECT day, version, total, max(0, total - coalesce(\n        lag(total) OVER (PARTITION BY version ORDER BY day)\n        , CASE WHEN day > (SELECT min(day) FROM snapshots) THEN 0 END\n    )) AS downloads\n    FROM snapshots\n)\n, ranked AS (\n    SELECT version, sum(downloads) AS downloads\n    , ROW_NUMBER() OVER (ORDER BY sum(downloads) DESC, version DESC) AS position\n    FROM deltas WHERE day >= $__from / 1000 AND day <= $__to / 1000 GROUP BY version\n)\n, labels AS (\n    SELECT version, CASE WHEN position <= 5 THEN version ELSE 'Other' END AS label FROM ranked\n)\nSELECT day, label AS version, sum(downloads) AS downloads\nFROM deltas JOIN labels USING (version)\nWHERE day >= $__from / 1000 AND day <= $__to / 1000 AND downloads IS NOT NULL\nGROUP BY day, label ORDER BY day, label",
+          "rawQueryText": "WITH snapshots AS (\n    -- the counters are totals; a nightly run mostly reflects the day before, hence the 12h shift\n    SELECT (CAST(timestamp AS INTEGER) - 43200) / 86400 * 86400 AS day, version, max(downloads) AS total\n    FROM grafana\n    GROUP BY 1, version\n)\n, deltas AS (\n    -- something that appears after the first crawl is new, so all of its downloads count\n    SELECT day, version, total, max(0, total - coalesce(\n        lag(total) OVER (PARTITION BY version ORDER BY day)\n        , CASE WHEN day > (SELECT min(day) FROM snapshots) THEN 0 END\n    )) AS downloads\n    FROM snapshots\n)\n, ranked AS (\n    SELECT version, sum(downloads) AS downloads\n    , ROW_NUMBER() OVER (ORDER BY sum(downloads) DESC, version DESC) AS position\n    FROM deltas WHERE day >= $__from / 1000 AND day <= $__to / 1000 GROUP BY version\n)\n, labels AS (\n    SELECT version, CASE WHEN position <= 5 THEN version ELSE 'Other' END AS label FROM ranked\n)\nSELECT day, label AS version, sum(downloads) AS downloads\nFROM deltas JOIN labels USING (version)\nWHERE day >= $__from / 1000 AND day <= $__to / 1000 AND downloads IS NOT NULL\nGROUP BY day, label ORDER BY day, label",
+          "timeColumns": [
+            "day"
+          ]
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "bars",
+            "lineWidth": 0,
+            "fillOpacity": 85,
+            "showPoints": "never",
+            "barAlignment": 0,
+            "barWidthFactor": 0.7,
+            "spanNulls": false,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
+          },
+          "displayName": "${__field.labels.version}"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Other"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#898781"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 10,
+      "title": "Top Versions in Range",
+      "type": "barchart",
+      "gridPos": {
+        "x": 16,
+        "y": 13,
+        "w": 8,
+        "h": 9
+      },
+      "description": "New grafana.com downloads per version within the selected time range.",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "${datasource}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "${datasource}"
+          },
+          "queryType": "table",
+          "queryText": "WITH snapshots AS (\n    -- the counters are totals; a nightly run mostly reflects the day before, hence the 12h shift\n    SELECT (CAST(timestamp AS INTEGER) - 43200) / 86400 * 86400 AS day, version, max(downloads) AS total\n    FROM grafana\n    GROUP BY 1, version\n)\n, deltas AS (\n    -- something that appears after the first crawl is new, so all of its downloads count\n    SELECT day, version, total, max(0, total - coalesce(\n        lag(total) OVER (PARTITION BY version ORDER BY day)\n        , CASE WHEN day > (SELECT min(day) FROM snapshots) THEN 0 END\n    )) AS downloads\n    FROM snapshots\n)\n, ranked AS (\n    SELECT version, sum(downloads) AS downloads\n    , ROW_NUMBER() OVER (ORDER BY sum(downloads) DESC, version DESC) AS position\n    FROM deltas WHERE day >= $__from / 1000 AND day <= $__to / 1000 GROUP BY version\n)\nSELECT version, downloads FROM ranked WHERE downloads > 0 AND position <= 10 ORDER BY position",
+          "rawQueryText": "WITH snapshots AS (\n    -- the counters are totals; a nightly run mostly reflects the day before, hence the 12h shift\n    SELECT (CAST(timestamp AS INTEGER) - 43200) / 86400 * 86400 AS day, version, max(downloads) AS total\n    FROM grafana\n    GROUP BY 1, version\n)\n, deltas AS (\n    -- something that appears after the first crawl is new, so all of its downloads count\n    SELECT day, version, total, max(0, total - coalesce(\n        lag(total) OVER (PARTITION BY version ORDER BY day)\n        , CASE WHEN day > (SELECT min(day) FROM snapshots) THEN 0 END\n    )) AS downloads\n    FROM snapshots\n)\n, ranked AS (\n    SELECT version, sum(downloads) AS downloads\n    , ROW_NUMBER() OVER (ORDER BY sum(downloads) DESC, version DESC) AS position\n    FROM deltas WHERE day >= $__from / 1000 AND day <= $__to / 1000 GROUP BY version\n)\nSELECT version, downloads FROM ranked WHERE downloads > 0 AND position <= 10 ORDER BY position",
+          "timeColumns": []
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "decimals": 0,
+          "min": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#3987e5"
+          },
+          "custom": {
+            "fillOpacity": 85,
+            "lineWidth": 0,
+            "axisGridShow": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "xField": "version",
+        "orientation": "horizontal",
+        "showValue": "always",
+        "barWidth": 0.7,
+        "barRadius": 0.1,
+        "stacking": "none",
+        "legend": {
+          "showLegend": false,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        },
+        "xTickLabelRotation": 0,
+        "xTickLabelSpacing": 0
+      }
+    },
+    {
+      "id": 11,
+      "title": "Release Performance",
+      "type": "table",
+      "gridPos": {
+        "x": 0,
+        "y": 22,
+        "w": 14,
+        "h": 10
+      },
+      "description": "Compares how quickly releases are picked up. The first three columns stay empty for versions older than the first crawl, and the 7 / 30 day columns until that time has passed.",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "${datasource}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "${datasource}"
+          },
+          "queryType": "table",
+          "queryText": "WITH snapshots AS (\n    -- the counters are totals; a nightly run mostly reflects the day before, hence the 12h shift\n    SELECT (CAST(timestamp AS INTEGER) - 43200) / 86400 * 86400 AS day, version, max(downloads) AS total\n    FROM grafana\n    GROUP BY 1, version\n)\n, deltas AS (\n    -- something that appears after the first crawl is new, so all of its downloads count\n    SELECT day, version, total, max(0, total - coalesce(\n        lag(total) OVER (PARTITION BY version ORDER BY day)\n        , CASE WHEN day > (SELECT min(day) FROM snapshots) THEN 0 END\n    )) AS downloads\n    FROM snapshots\n)\n, version_order AS (\n    -- numeric sort key, so that 3.10.0 is newer than 3.9.0\n    SELECT version, CASE WHEN json_valid(arr) THEN\n        coalesce(json_extract(arr, '$[0]'), 0) * 1000000\n        + coalesce(json_extract(arr, '$[1]'), 0) * 1000\n        + coalesce(json_extract(arr, '$[2]'), 0)\n    ELSE 0 END AS sort_key\n    FROM (SELECT DISTINCT version, '[' || replace(version, '.', ',') || ']' AS arr FROM snapshots)\n)\n, releases AS (\n    SELECT version, min(day) AS first_seen, max(total) AS total\n    , sum(CASE WHEN day >= $__from / 1000 AND day <= $__to / 1000 THEN downloads END) AS in_range\n    FROM deltas GROUP BY version\n)\n, bounds AS (\n    SELECT min(day) AS first_day, max(day) AS last_day FROM snapshots\n)\nSELECT version AS \"Version\"\n, CASE WHEN first_seen > first_day THEN strftime('%Y-%m-%d', first_seen, 'unixepoch') END AS \"First seen\"\n, CASE WHEN first_seen > first_day AND last_day >= first_seen + 6 * 86400 THEN\n    (SELECT sum(downloads) FROM deltas d WHERE d.version = r.version AND d.day < first_seen + 7 * 86400) END AS \"First 7 days\"\n, CASE WHEN first_seen > first_day AND last_day >= first_seen + 29 * 86400 THEN\n    (SELECT sum(downloads) FROM deltas d WHERE d.version = r.version AND d.day < first_seen + 30 * 86400) END AS \"First 30 days\"\n, in_range AS \"In range\"\n, total AS \"Total\"\nFROM releases r JOIN version_order USING (version) CROSS JOIN bounds\nORDER BY sort_key DESC",
+          "rawQueryText": "WITH snapshots AS (\n    -- the counters are totals; a nightly run mostly reflects the day before, hence the 12h shift\n    SELECT (CAST(timestamp AS INTEGER) - 43200) / 86400 * 86400 AS day, version, max(downloads) AS total\n    FROM grafana\n    GROUP BY 1, version\n)\n, deltas AS (\n    -- something that appears after the first crawl is new, so all of its downloads count\n    SELECT day, version, total, max(0, total - coalesce(\n        lag(total) OVER (PARTITION BY version ORDER BY day)\n        , CASE WHEN day > (SELECT min(day) FROM snapshots) THEN 0 END\n    )) AS downloads\n    FROM snapshots\n)\n, version_order AS (\n    -- numeric sort key, so that 3.10.0 is newer than 3.9.0\n    SELECT version, CASE WHEN json_valid(arr) THEN\n        coalesce(json_extract(arr, '$[0]'), 0) * 1000000\n        + coalesce(json_extract(arr, '$[1]'), 0) * 1000\n        + coalesce(json_extract(arr, '$[2]'), 0)\n    ELSE 0 END AS sort_key\n    FROM (SELECT DISTINCT version, '[' || replace(version, '.', ',') || ']' AS arr FROM snapshots)\n)\n, releases AS (\n    SELECT version, min(day) AS first_seen, max(total) AS total\n    , sum(CASE WHEN day >= $__from / 1000 AND day <= $__to / 1000 THEN downloads END) AS in_range\n    FROM deltas GROUP BY version\n)\n, bounds AS (\n    SELECT min(day) AS first_day, max(day) AS last_day FROM snapshots\n)\nSELECT version AS \"Version\"\n, CASE WHEN first_seen > first_day THEN strftime('%Y-%m-%d', first_seen, 'unixepoch') END AS \"First seen\"\n, CASE WHEN first_seen > first_day AND last_day >= first_seen + 6 * 86400 THEN\n    (SELECT sum(downloads) FROM deltas d WHERE d.version = r.version AND d.day < first_seen + 7 * 86400) END AS \"First 7 days\"\n, CASE WHEN first_seen > first_day AND last_day >= first_seen + 29 * 86400 THEN\n    (SELECT sum(downloads) FROM deltas d WHERE d.version = r.version AND d.day < first_seen + 30 * 86400) END AS \"First 30 days\"\n, in_range AS \"In range\"\n, total AS \"Total\"\nFROM releases r JOIN version_order USING (version) CROSS JOIN bounds\nORDER BY sort_key DESC",
+          "timeColumns": []
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "noValue": "-",
+          "custom": {
+            "align": "right",
+            "minWidth": 80
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Version"
+            },
+            "properties": [
+              {
+                "id": "custom.align",
+                "value": "left"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      }
+    },
+    {
+      "id": 12,
+      "title": "Downloads per Month (all data)",
+      "type": "barchart",
+      "gridPos": {
+        "x": 14,
+        "y": 22,
+        "w": 10,
+        "h": 10
+      },
+      "description": "grafana.com downloads since the first crawl, independent of the selected time range. The first and the current month are incomplete.",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "${datasource}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "${datasource}"
+          },
+          "queryType": "table",
+          "queryText": "WITH snapshots AS (\n    -- the counters are totals; a nightly run mostly reflects the day before, hence the 12h shift\n    SELECT (CAST(timestamp AS INTEGER) - 43200) / 86400 * 86400 AS day, version, max(downloads) AS total\n    FROM grafana\n    GROUP BY 1, version\n)\n, deltas AS (\n    -- something that appears after the first crawl is new, so all of its downloads count\n    SELECT day, version, total, max(0, total - coalesce(\n        lag(total) OVER (PARTITION BY version ORDER BY day)\n        , CASE WHEN day > (SELECT min(day) FROM snapshots) THEN 0 END\n    )) AS downloads\n    FROM snapshots\n)\nSELECT strftime('%Y-%m', day, 'unixepoch') AS month, sum(downloads) AS downloads\nFROM deltas WHERE downloads IS NOT NULL\nGROUP BY 1 ORDER BY 1",
+          "rawQueryText": "WITH snapshots AS (\n    -- the counters are totals; a nightly run mostly reflects the day before, hence the 12h shift\n    SELECT (CAST(timestamp AS INTEGER) - 43200) / 86400 * 86400 AS day, version, max(downloads) AS total\n    FROM grafana\n    GROUP BY 1, version\n)\n, deltas AS (\n    -- something that appears after the first crawl is new, so all of its downloads count\n    SELECT day, version, total, max(0, total - coalesce(\n        lag(total) OVER (PARTITION BY version ORDER BY day)\n        , CASE WHEN day > (SELECT min(day) FROM snapshots) THEN 0 END\n    )) AS downloads\n    FROM snapshots\n)\nSELECT strftime('%Y-%m', day, 'unixepoch') AS month, sum(downloads) AS downloads\nFROM deltas WHERE downloads IS NOT NULL\nGROUP BY 1 ORDER BY 1",
+          "timeColumns": []
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "decimals": 0,
+          "min": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#3987e5"
+          },
+          "custom": {
+            "fillOpacity": 85,
+            "lineWidth": 0,
+            "axisGridShow": true
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "xField": "month",
+        "orientation": "vertical",
+        "showValue": "auto",
+        "barWidth": 0.7,
+        "barRadius": 0.1,
+        "stacking": "none",
+        "legend": {
+          "showLegend": false,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        },
+        "xTickLabelRotation": 0,
+        "xTickLabelSpacing": 60
+      }
+    },
+    {
+      "id": 13,
+      "title": "GitHub",
+      "type": "row",
+      "gridPos": {
+        "x": 0,
+        "y": 32,
+        "w": 24,
+        "h": 1
+      },
+      "collapsed": false,
+      "panels": []
+    },
+    {
+      "id": 14,
+      "title": "Repository Views per Day",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 33,
+        "w": 12,
+        "h": 9
+      },
+      "description": "Page views of the GitHub repository. The latest day can still grow.",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "${datasource}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "${datasource}"
+          },
+          "queryType": "time series",
+          "queryText": "SELECT timestamp / 86400 * 86400 AS day, sum(count) AS \"Views\", sum(uniques) AS \"Unique visitors\"\nFROM github_traffic_views\nWHERE timestamp >= $__from / 1000 AND timestamp <= $__to / 1000\nGROUP BY 1 ORDER BY 1",
+          "rawQueryText": "SELECT timestamp / 86400 * 86400 AS day, sum(count) AS \"Views\", sum(uniques) AS \"Unique visitors\"\nFROM github_traffic_views\nWHERE timestamp >= $__from / 1000 AND timestamp <= $__to / 1000\nGROUP BY 1 ORDER BY 1",
+          "timeColumns": [
+            "day"
+          ]
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never",
+            "barAlignment": 0,
+            "barWidthFactor": 0.7,
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Views"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#3987e5"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Unique visitors"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#199e70"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 15,
+      "title": "Release Downloads per Day",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 12,
+        "y": 33,
+        "w": 12,
+        "h": 9
+      },
+      "description": "Downloads of the release zip files on GitHub.",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "${datasource}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "${datasource}"
+          },
+          "queryType": "time series",
+          "queryText": "WITH snapshots AS (\n    -- the counters are totals; a nightly run mostly reflects the day before, hence the 12h shift\n    SELECT (CAST(timestamp AS INTEGER) - 43200) / 86400 * 86400 AS day, tag, asset_name, max(downloads) AS total\n    FROM github_releases\n    WHERE asset_name LIKE '%.zip'\n    GROUP BY 1, tag, asset_name\n)\n, deltas AS (\n    -- something that appears after the first crawl is new, so all of its downloads count\n    SELECT day, tag, asset_name, total, max(0, total - coalesce(\n        lag(total) OVER (PARTITION BY tag, asset_name ORDER BY day)\n        , CASE WHEN day > (SELECT min(day) FROM snapshots) THEN 0 END\n    )) AS downloads\n    FROM snapshots\n)\nSELECT day, sum(downloads) AS \"Downloads\"\nFROM deltas WHERE day >= $__from / 1000 AND day <= $__to / 1000 AND downloads IS NOT NULL\nGROUP BY day ORDER BY day",
+          "rawQueryText": "WITH snapshots AS (\n    -- the counters are totals; a nightly run mostly reflects the day before, hence the 12h shift\n    SELECT (CAST(timestamp AS INTEGER) - 43200) / 86400 * 86400 AS day, tag, asset_name, max(downloads) AS total\n    FROM github_releases\n    WHERE asset_name LIKE '%.zip'\n    GROUP BY 1, tag, asset_name\n)\n, deltas AS (\n    -- something that appears after the first crawl is new, so all of its downloads count\n    SELECT day, tag, asset_name, total, max(0, total - coalesce(\n        lag(total) OVER (PARTITION BY tag, asset_name ORDER BY day)\n        , CASE WHEN day > (SELECT min(day) FROM snapshots) THEN 0 END\n    )) AS downloads\n    FROM snapshots\n)\nSELECT day, sum(downloads) AS \"Downloads\"\nFROM deltas WHERE day >= $__from / 1000 AND day <= $__to / 1000 AND downloads IS NOT NULL\nGROUP BY day ORDER BY day",
+          "timeColumns": [
+            "day"
+          ]
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "min": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#3987e5"
+          },
+          "custom": {
+            "drawStyle": "bars",
+            "lineWidth": 0,
+            "fillOpacity": 85,
+            "showPoints": "never",
+            "barAlignment": 0,
+            "barWidthFactor": 0.7,
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": false,
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 16,
+      "title": "Crawler",
+      "type": "row",
+      "gridPos": {
+        "x": 0,
+        "y": 42,
+        "w": 24,
+        "h": 1
+      },
+      "collapsed": false,
+      "panels": []
+    },
+    {
+      "id": 17,
+      "title": "Age of the Latest Data",
+      "type": "stat",
+      "gridPos": {
+        "x": 0,
+        "y": 43,
+        "w": 24,
+        "h": 4
+      },
+      "description": "The crawler runs once a day, so downloads and releases should be less than a day old. Orange: at least one missed run, red: at least two. The views are stored per day (from midnight) and are allowed to be two days older.",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "${datasource}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "${datasource}"
+          },
+          "queryType": "table",
+          "queryText": "SELECT\n    (SELECT strftime('%s', 'now') - max(timestamp) FROM grafana) AS \"Grafana downloads\"\n    , (SELECT strftime('%s', 'now') - max(timestamp) FROM github_releases) AS \"GitHub releases\"\n    , (SELECT strftime('%s', 'now') - max(timestamp) FROM github_traffic_views) AS \"GitHub views\"",
+          "rawQueryText": "SELECT\n    (SELECT strftime('%s', 'now') - max(timestamp) FROM grafana) AS \"Grafana downloads\"\n    , (SELECT strftime('%s', 'now') - max(timestamp) FROM github_releases) AS \"GitHub releases\"\n    , (SELECT strftime('%s', 'now') - max(timestamp) FROM github_traffic_views) AS \"GitHub views\"",
+          "timeColumns": []
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "color": {
+            "mode": "thresholds"
+          },
+          "noValue": "n/a",
+          "decimals": 1,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 93600
+              },
+              {
+                "color": "red",
+                "value": 180000
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "GitHub views"
+            },
+            "properties": [
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 266400
+                    },
+                    {
+                      "color": "red",
+                      "value": 352800
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "textMode": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/.*/",
+          "values": false
+        }
+      }
+    }
+  ]
+}
