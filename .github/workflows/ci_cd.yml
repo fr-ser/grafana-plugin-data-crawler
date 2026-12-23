@@ -24,13 +24,26 @@ jobs:
           # not the version from go.mod, as that is the minimum and lacks the latest security fixes
           go-version: stable
           check-latest: true
+          # Separate the cache key from the audit job. Otherwise the audit job, which finishes first,
+          # saves its smaller cache under the shared key and the tools are rebuilt on every run.
+          # The Makefile contains the tool versions.
+          cache-dependency-path: |
+            go.mod
+            Makefile
 
       - run: make install-dependencies
+        id: install
 
-      - run: make test
+      # the checks run even if a previous one failed, to show all failures at once
+      - run: make test-lint
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+
+      - run: make test-unit
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
 
       - name: Check that the commands build (local and Raspberry Pi)
         run: make build
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
 
   audit:
     runs-on: ubuntu-latest
