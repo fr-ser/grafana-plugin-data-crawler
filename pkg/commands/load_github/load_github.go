@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"os"
-	"strings"
 
 	"github.com/caarlos0/env/v6"
 	"github.com/google/go-github/v93/github"
@@ -22,15 +21,14 @@ type AppConfig struct {
 	LogMaxSizeBytes int64  `env:"LOG_MAX_SIZE_BYTES" envDefault:"5000000"`
 	LogLevel        string `env:"LOG_LEVEL" envDefault:"info"`
 
-	GithubToken string `env:"GITHUB_TOKEN,file" envDefault:"./.github_token"`
+	// only the location, so that a missing file is reported in the log
+	GithubTokenLocation string `env:"GITHUB_TOKEN" envDefault:"./.github_token"`
 }
 
 func loadConfig() (config AppConfig, err error) {
 	if err := env.Parse(&config); err != nil {
 		return config, fmt.Errorf("error loading configuration: %v", err)
 	}
-
-	config.GithubToken = strings.TrimSuffix(config.GithubToken, "\n")
 
 	return config, nil
 }
@@ -50,6 +48,11 @@ func main() {
 
 	logger.Info("app started")
 
+	githubToken, err := utils.ReadToken(appConfig.GithubTokenLocation)
+	if err != nil {
+		logger.Fatal(err)
+	}
+
 	oldVersion, newVersion, err := database.Migrate(appConfig.DatabaseLocation)
 	if err != nil {
 		logger.Fatalf("error migrating the database: %v", err)
@@ -60,7 +63,7 @@ func main() {
 
 	ctx := context.Background()
 
-	client, err := github.NewClient(github.WithAuthToken(appConfig.GithubToken))
+	client, err := github.NewClient(github.WithAuthToken(githubToken))
 	if err != nil {
 		logger.Fatalf("error creating the github client: %v", err)
 	}
@@ -102,6 +105,8 @@ func main() {
 		logger.Fatalf("%v", err)
 	}
 	logger.Info("updated the daily summary")
+
+	logger.Info("app finished")
 
 	_ = logger.Sync()
 }

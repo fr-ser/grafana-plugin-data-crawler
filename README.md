@@ -69,7 +69,7 @@ needs to be set when the commands run from the folder that contains the database
 | -------------------- | ---------------------------------------------------------------- | ----------------- |
 | `DB_LOCATION`        | `./plugin.db`                                                    | all               |
 | `LOG_LEVEL`          | `info` (`debug`, `info`, `warn`, `error`)                        | all               |
-| `LOG_DESTINATION`    | `./load_grafana.log`, `./load_github.log` or `./backup.log`      | all               |
+| `LOG_DESTINATION`    | `./load_grafana.log`, `./load_github.log`, `./backup.log` or `./migrate_database.log` | all               |
 | `LOG_MAX_SIZE_BYTES` | `5000000`                                                        | all               |
 | `GITHUB_TOKEN`       | `./.github_token` (path to a file containing the token)          | `load_github`     |
 | `DROPBOX_TOKEN`      | `./.dropbox_token` (path to a file containing the token)         | `backup_database` |
