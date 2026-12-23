@@ -11,29 +11,54 @@ It is meant to run once a day via cron, e.g. on a Raspberry Pi Zero.
 
 ## Commands
 
-The project consists of three independent commands (in `pkg/commands/`):
+The project consists of four independent commands (in `pkg/commands/`):
 
 | Command           | What it does                                                                                                                                                                                                        |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `load_grafana`    | Downloads the total downloads per plugin version from the [Grafana API](https://grafana.com/api/plugins/frser-sqlite-datasource/versions) and appends them to the `grafana` table.                                  |
 | `load_github`     | Downloads data for the [grafana-sqlite-datasource](https://github.com/fr-ser/grafana-sqlite-datasource) repository: the daily page views of the last 14 days (`github_traffic_views`, updated in place per day) and the download counts of all release assets (`github_releases`, appended). |
 | `backup_database` | Checks the database for consistency (`PRAGMA quick_check`) and uploads it to Dropbox as `/backup/plugin.db`, replacing the previous backup.                                                                       |
+| `migrate_database` | Creates the database or updates it to the latest version (see [Migrations](#migrations)) and rebuilds the daily summaries.                                                                                       |
 
 The plugin and repository names are currently hardcoded in `pkg/grafana/grafana.go` and
 `pkg/commands/load_github/load_github.go`.
 
 ### Database tables
 
-The tables are defined in `schema.sql` (also used by the tests) and created with `make create-db`:
+The tables are defined by the [migrations](#migrations):
 
 | Table                  | Columns                                                          | Notes                                    |
 | ---------------------- | ---------------------------------------------------------------- | ---------------------------------------- |
 | `grafana`              | `timestamp INTEGER, version TEXT, downloads INTEGER`             | one row per version and run              |
 | `github_traffic_views` | `timestamp INTEGER PRIMARY KEY, count INTEGER, uniques INTEGER`  | one row per day (timestamp of the day)   |
 | `github_releases`      | `timestamp INTEGER, tag TEXT, asset_name TEXT, downloads INTEGER` | one row per release asset and run        |
+| `grafana_daily`         | `day, version, total, downloads, last_crawl`                    | summary of `grafana`, one row per version and day |
+| `github_releases_daily` | `day, tag, asset_name, total, downloads, last_crawl`            | summary of the `.zip` files in `github_releases`, one row per asset and day |
 
-All timestamps are Unix timestamps in seconds. The download counts are totals, so the dashboards
-calculate the daily downloads from the difference between days.
+All timestamps are Unix timestamps in seconds. The crawled download counts are totals.
+
+The daily downloads are the difference between the totals of two days. Calculating them needs the whole history, which
+is slow on a Raspberry Pi when every panel of a dashboard does it. The `*_daily` tables therefore contain the result.
+`load_grafana` and `load_github` rebuild them from the crawled data after each run, so they never have to be
+changed by hand. The details are described in `pkg/summary/summary.go`.
+
+### Migrations
+
+Changes to the tables are numbered SQL files in `pkg/database/migrations/`, which are part of the built executables.
+The database stores the number of the last applied migration (`PRAGMA user_version`).
+
+`migrate_database` applies the pending ones. `make deploy` runs it on the device, and `load_grafana` and `load_github`
+also do it when they start, so a forgotten migration does not stop the crawling.
+
+- All pending migrations run in one transaction: if one fails, the database stays as it was.
+- Before existing data is migrated, a copy is saved as `plugin.db.backup-v<old version>` next to the database.
+  To go back, stop the cron jobs, replace `plugin.db` with the copy and deploy the previous version of the commands.
+  The copies are not deleted automatically.
+- Commands that are older than the database refuse to load data into it.
+
+To change the tables, add a file with the next number, e.g. `0003_add_country.sql`. Never change a migration that was
+already deployed, as it does not run again. The tests check the numbering and that all dashboard queries work
+with the latest tables.
 
 ## Configuration
 
@@ -52,7 +77,7 @@ needs to be set when the commands run from the folder that contains the database
 Logs are written to stderr and to the log file. When a command starts and its log file is bigger than
 `LOG_MAX_SIZE_BYTES`, the file is moved to `<log file>.backup` (replacing an older backup).
 
-The `.env` file is only read by `make`: its values are exported for the `make run-*` and `make create-db`
+The `.env` file is only read by `make`: its values are exported for the `make run-*` and `make migrate-db`
 targets. The built executables do not read it.
 
 ### Tokens
@@ -75,7 +100,6 @@ The token files are listed in `.gitignore` and must never be committed.
 
 - make
 - Go (the version in `go.mod`, currently 1.26 or newer)
-- sqlite3 (only for `make create-db`)
 
 ### Setup
 
@@ -95,7 +119,7 @@ CI runs it as a separate job.
 ### Running the commands locally
 
 ```sh
-make create-db         # once, creates ./plugin.db with the tables
+make migrate-db        # creates ./plugin.db with the tables or updates it
 make run-load-grafana
 make run-load-github   # needs ./.github_token
 ```
@@ -107,7 +131,7 @@ There is no `make` target to run the backup; use `go run ./pkg/commands/backup_d
 
 ### Prerequisites on the target device
 
-- `make`, `sqlite3` and `cron` installed (on Raspberry Pi OS: `sudo apt install make sqlite3`).
+- `make` and `cron` installed (on Raspberry Pi OS: `sudo apt install make`).
 - SSH access.
   The `make ssh` and `deploy*` targets need the environment variables `HOST_IP`, `HOST_USER` and `HOST_DIR`
   (the target folder relative to the home folder), e.g. set in a `.envrc` (direnv) or on the command line.
@@ -117,16 +141,16 @@ There is no `make` target to run the backup; use `go run ./pkg/commands/backup_d
 
 1. Run `make deploy`.
    It builds the executables for the Raspberry Pi Zero and copies them (renamed without the `_linux_arm5` suffix,
-   as the cron jobs expect), the `Makefile`, `schema.sql` and `.env` to `~/$(HOST_DIR)` on the device.
+   as the cron jobs expect), the `Makefile` and `.env` to `~/$(HOST_DIR)` on the device.
+   Afterwards it creates or updates the database on the device with `migrate_database`.
    Without `make`, do the same manually: run `make build`, copy the `build/*_linux_arm5` files to a `build/` folder
-   on the device and rename them, and copy the `Makefile`, `schema.sql` and `.env` next to it.
+   on the device and rename them, and copy the `Makefile` and `.env` next to it.
 2. Copy the token files (`.github_token`, `.dropbox_token`) next to the `build/` folder on the device.
    They are not part of the repository.
-3. If the data of an existing installation should be kept, copy its `plugin.db` into the folder.
-   Otherwise `make create-db` (part of the next step) creates an empty one, and
-   `create-db` fails when the tables already exist: then run `make configure-cron` instead.
+3. If the data of an existing installation should be kept, copy its `plugin.db` into the folder, replacing the
+   empty one. The next step updates it to the latest version.
 4. Run `make deploy-install` (or `make install-configure` in the folder on the device).
-   This creates the database (`make create-db`) and adds these cron jobs (`make configure-cron`):
+   This adds these cron jobs (`make configure-cron`) and creates or updates the database:
    - 03:00: `load_grafana` and `load_github`
    - 04:00: `backup_database`
 
@@ -135,6 +159,11 @@ There is no `make` target to run the backup; use `go run ./pkg/commands/backup_d
    Running `make configure-cron` twice does not duplicate the entries.
    When moving to a new device, remove the cron jobs from the old one (`crontab -e`) so that only one device writes
    the backup and data.
+
+### Updates
+
+Run `make deploy` again. It also updates the database. If the dashboards changed, import them again afterwards
+(see [Dashboards](#dashboards)).
 
 ## Dashboards
 

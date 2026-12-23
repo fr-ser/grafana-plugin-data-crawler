@@ -9,7 +9,9 @@ import (
 	"github.com/caarlos0/env/v6"
 	"github.com/google/go-github/v93/github"
 
+	"grafana-plugin-loader/pkg/database"
 	"grafana-plugin-loader/pkg/github_crawler"
+	"grafana-plugin-loader/pkg/summary"
 	"grafana-plugin-loader/pkg/utils"
 )
 
@@ -47,6 +49,14 @@ func main() {
 	}
 
 	logger.Info("app started")
+
+	oldVersion, newVersion, err := database.Migrate(appConfig.DatabaseLocation)
+	if err != nil {
+		logger.Fatalf("error migrating the database: %v", err)
+	}
+	if oldVersion != newVersion {
+		logger.Infof("migrated the database from version %d to %d", oldVersion, newVersion)
+	}
 
 	ctx := context.Background()
 
@@ -86,6 +96,12 @@ func main() {
 		}
 		listOptions.Page = resp.NextPage
 	}
+
+	err = summary.RefreshGithubReleases(appConfig.DatabaseLocation)
+	if err != nil {
+		logger.Fatalf("%v", err)
+	}
+	logger.Info("updated the daily summary")
 
 	_ = logger.Sync()
 }

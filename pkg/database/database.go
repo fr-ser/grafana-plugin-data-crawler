@@ -9,8 +9,8 @@ import (
 )
 
 // BusyTimeoutMs is how long a connection waits for a lock held by another process
-// (e.g. a second loader writing at the same time) before failing with "database is locked"
-const BusyTimeoutMs = 10000
+// (e.g. a second loader writing or updating its summary at the same time) before failing with "database is locked"
+const BusyTimeoutMs = 60000
 
 // Open opens the SQLite database at the given location with a busy timeout set
 func Open(databaseLocation string) (*sql.DB, error) {
