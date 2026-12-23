@@ -139,3 +139,68 @@ There is no `make` target to run the backup; use `go run ./pkg/commands/backup_d
 [SQLite plugin](https://grafana.com/grafana/plugins/frser-sqlite-datasource/) named **`PluginDB`** that
 points to the database (the panels refer to the data source by that name), then import the JSON files in
 Grafana (Dashboards > New > Import).
+
+## Running Grafana on a Raspberry Pi Zero 2
+
+The crawler itself needs little memory (`load_grafana` peaks at about 16 MB), but Grafana is a tight fit for the
+512 MB of a Raspberry Pi Zero 2. The version and the settings below keep its memory usage low.
+
+### Version
+
+Grafana 12.4 is recommended: of the versions still receiving patches in December 2026, it needed the least memory.
+Memory in MB while running the queries of both dashboards:
+
+| Version | Default settings | Settings below |
+| ------- | ---------------- | -------------- |
+| 10.4.19 | 73               | 61             |
+| 11.6.16 | 109              | 82             |
+| 12.4.18 | 142              | 118            |
+| 13.0.16 | 182              | 142            |
+| 13.4.1  | 264              | 140            |
+
+This is the memory that cannot be reclaimed. Grafana's program files take another 120-210 MB, which Linux can drop
+and read again from the (slow) SD card. The numbers were measured on an x86 machine with a generated database,
+not on a Raspberry Pi, so treat them as a comparison rather than exact values.
+
+Back up `grafana.db` before changing the version, as Grafana does not support downgrading an existing database.
+
+### Settings
+
+In `/etc/grafana/grafana.ini` (merge them into the sections that already exist):
+
+```ini
+[plugins]
+preinstall_disabled = true
+# only needed for Grafana 13
+disable_plugins = cloudwatch,elasticsearch,grafana-azure-monitor-datasource,grafana-postgresql-datasource,grafana-pyroscope-datasource,influxdb,jaeger,loki,mssql,mysql,opentsdb,prometheus,stackdriver,tempo,zipkin
+
+[unified_alerting]
+enabled = false
+
+[live]
+max_connections = 0
+```
+
+Run `sudo systemctl edit grafana-server` and add:
+
+```ini
+[Service]
+Environment=GOGC=50 GOMEMLIMIT=150MiB
+```
+
+Then restart Grafana with `sudo systemctl restart grafana-server`.
+
+| Setting                    | Why                                                                                                                                                                                                                      |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `preinstall_disabled`      | Grafana otherwise downloads and loads extra apps (e.g. for exploring logs, traces and profiles) that the dashboards do not use.                                                                                              |
+| `disable_plugins`          | Grafana 13.4 starts 15 bundled data sources as separate processes, even when they are unused. This is the most important setting for 13.4. Remove a data source from the list if you use it.                                |
+| `unified_alerting.enabled` | Stops the alerting engine from running in the background. Leave this out if you use Grafana alerts.                                                                                                                      |
+| `live.max_connections`     | Turns off Grafana Live (streaming updates to the browser). The data changes once a day, so it is not needed.                                                                                                             |
+| `GOGC=50`                  | Makes the Go garbage collector run more often (default: 100), trading some CPU time for less memory.                                                                                                                     |
+| `GOMEMLIMIT=150MiB`        | Makes the garbage collector work harder when a Go process gets close to this size. It is a soft limit: Grafana is not stopped when it needs more. It applies to Grafana and to each plugin process separately.             |
+
+The settings were measured together, so the effect of each one is not known, except for `disable_plugins`, which made
+the biggest difference on 13.4.
+
+To check the memory on the device, run `free -m` and `vmstat 1 10` while a dashboard is open. Values in the `si` and
+`so` columns that stay above 0 mean that the device is swapping and is short on memory.
