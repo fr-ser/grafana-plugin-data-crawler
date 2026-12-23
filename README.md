@@ -215,6 +215,9 @@ enabled = false
 
 [live]
 max_connections = 0
+
+[server]
+enable_gzip = true
 ```
 
 Run `sudo systemctl edit grafana-server` and add:
@@ -235,6 +238,7 @@ Then restart Grafana with `sudo systemctl restart grafana-server`.
 | `live.max_connections`     | Turns off Grafana Live (streaming updates to the browser). The data changes once a day, so it is not needed.                                                                                                             |
 | `GOGC=50`                  | Makes the Go garbage collector run more often (default: 100), trading some CPU time for less memory.                                                                                                                     |
 | `GOMEMLIMIT=150MiB`        | Makes the garbage collector work harder when a Go process gets close to this size. It is a soft limit: Grafana is not stopped when it needs more. It applies to Grafana and to each plugin process separately.             |
+| `server.enable_gzip`       | Not about memory: compresses the files sent to the browser, which are uncompressed by default. The first visit of the overview dashboard loads 3.5 MB instead of 11.8 MB. It costs a little CPU time.                       |
 | `ProtectHome=read-only`    | Not about memory: the Grafana service cannot access `/home` by default, but `make deploy` puts the database there. This allows reading it, see [Access to the database](#access-to-the-database).                           |
 
 The memory settings were measured together, so the effect of each one is not known, except for `disable_plugins`, which made
