@@ -1,0 +1,52 @@
+name: Deploy
+
+# only started by hand: Actions > Deploy > Run workflow
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # contains the secrets, the README describes the setup
+    environment: raspberry-pi
+    # never run two deployments at once and never stop one half way
+    concurrency:
+      group: deploy
+      cancel-in-progress: false
+
+    steps:
+      - name: Check out repository code
+        uses: actions/checkout@v5
+
+      - name: Setup Go
+        uses: actions/setup-go@v6
+        with:
+          # not the version from go.mod, as that is the minimum and lacks the latest security fixes
+          go-version: stable
+          check-latest: true
+
+      # before connecting, as the build takes the longest and does not need access to the device
+      - run: make build-raspberry
+
+      - name: Setup SSH
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+        run: |
+          install -d -m 700 ~/.ssh
+          (umask 077 && printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519)
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          printf 'Port %s\nConnectTimeout 30\n' "${SSH_PORT:-22}" > ~/.ssh/config
+
+      - run: make deploy
+        env:
+          HOST_IP: ${{ secrets.HOST_IP }}
+          HOST_USER: ${{ secrets.HOST_USER }}
+          HOST_DIR: ${{ secrets.HOST_DIR }}

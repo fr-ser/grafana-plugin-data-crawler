@@ -190,8 +190,8 @@ for d in overview grafana github; do (echo '{"overwrite":true,"dashboard":'; cur
 
 ## Deploying with GitHub Actions
 
-The `deploy` job in `.github/workflows/ci_cd.yml` runs `make deploy` after every push to `main` that passes the tests.
-It can also be started by hand (Actions > CI > Run workflow). It is skipped until it is set up as follows.
+The workflow `.github/workflows/deploy.yml` runs `make deploy` for the `main` branch. It only runs when it is started by
+hand: Actions > Deploy > Run workflow. It does not run the tests, so check that they passed on `main`.
 
 It updates an existing installation, so do the [first deployment](#deployment) by hand. The dashboards still have to be
 imported into Grafana by hand when they change.
@@ -217,9 +217,6 @@ imported into Grafana by hand when they change.
    | `HOST_IP`         | Public address or host name of the device                                            |
    | `HOST_USER`       | User on the device                                                                   |
    | `HOST_DIR`        | Folder of the installation, relative to the home folder                              |
-
-4. Set the repository **variable** `DEPLOY_ENABLED` to `true` (Settings > Secrets and variables > Actions > Variables).
-   Remove it to turn the deployment off again.
 
 ## Running Grafana on a Raspberry Pi Zero 2
 
