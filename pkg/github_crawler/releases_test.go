@@ -7,27 +7,12 @@ import (
 	"time"
 
 	"github.com/google/go-github/v43/github"
+
+	"grafana-plugin-loader/pkg/testutils"
 )
 
 func strPointer(x string) *string {
 	return &x
-}
-
-func createReleasesTable(t *testing.T, databaseLocation string) *sql.DB {
-	t.Helper()
-	db, err := sql.Open("sqlite", databaseLocation)
-	if err != nil {
-		t.Fatalf("Received error: %s", err)
-	}
-	t.Cleanup(func() { db.Close() })
-
-	_, err = db.Exec(
-		`CREATE TABLE github_releases (timestamp INTEGER, tag TEXT, asset_name TEXT, downloads INTEGER)`,
-	)
-	if err != nil {
-		t.Fatalf("Received error: %s", err)
-	}
-	return db
 }
 
 // assertStoredReleases compares the stored rows (ordered by orderBy) with the expected releases.
@@ -80,8 +65,7 @@ func assertStoredReleases(t *testing.T, db *sql.DB, orderBy string, now int64, e
 }
 
 func TestGetAndStoreReleasesMultiReleases(t *testing.T) {
-	databaseLocation := t.TempDir() + "/plugin.db"
-	db := createReleasesTable(t, databaseLocation)
+	db, databaseLocation := testutils.CreateDatabase(t)
 
 	testReleases := []*github.RepositoryRelease{
 		{
@@ -104,8 +88,7 @@ func TestGetAndStoreReleasesMultiReleases(t *testing.T) {
 }
 
 func TestGetAndStoreReleasesMultiAssets(t *testing.T) {
-	databaseLocation := t.TempDir() + "/plugin.db"
-	db := createReleasesTable(t, databaseLocation)
+	db, databaseLocation := testutils.CreateDatabase(t)
 
 	testReleases := []*github.RepositoryRelease{
 		{
@@ -139,8 +122,7 @@ func TestGetAndStoreReleasesMultiAssets(t *testing.T) {
 }
 
 func TestGetAndStoreReleasesWithoutAssets(t *testing.T) {
-	databaseLocation := t.TempDir() + "/plugin.db"
-	db := createReleasesTable(t, databaseLocation)
+	db, databaseLocation := testutils.CreateDatabase(t)
 
 	testReleases := []*github.RepositoryRelease{{TagName: strPointer("1.0.0")}}
 

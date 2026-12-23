@@ -1,13 +1,14 @@
 package grafana
 
 import (
-	"database/sql"
 	"math"
 	"net/http"
 	"net/http/httptest"
 	"reflect"
 	"testing"
 	"time"
+
+	"grafana-plugin-loader/pkg/testutils"
 )
 
 // useTestServer points the requests to the given URL for the duration of the test
@@ -68,14 +69,7 @@ func TestGetPluginData(t *testing.T) {
 }
 
 func TestSaveToDB(t *testing.T) {
-	tmpDir := t.TempDir()
-	databaseLocation := tmpDir + "/plugin.db"
-
-	db, _ := sql.Open("sqlite", databaseLocation)
-	defer db.Close()
-	_, _ = db.Exec(
-		"CREATE TABLE grafana (timestamp INTEGER, version TEXT, downloads INTEGER)",
-	)
+	db, databaseLocation := testutils.CreateDatabase(t)
 
 	testPlugindata := pluginDataStruct{Items: []pluginDataItem{{"1", 11}, {"2", 22}}}
 

@@ -5,10 +5,14 @@ on:
     branches:
       - "**"
 
+permissions:
+  contents: read
+
 jobs:
 
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
 
     steps:
       - name: Check out repository code
@@ -25,3 +29,20 @@ jobs:
 
       - name: Check that the commands build (local and Raspberry Pi)
         run: make build
+
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Check out repository code
+        uses: actions/checkout@v5
+
+      - name: Setup Go
+        uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+          # use the newest patch release, so that already fixed Go vulnerabilities are not reported
+          check-latest: true
+
+      - run: make audit

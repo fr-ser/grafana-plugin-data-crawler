@@ -1,12 +1,13 @@
 package github_crawler
 
 import (
-	"database/sql"
 	"reflect"
 	"testing"
 	"time"
 
 	"github.com/google/go-github/v43/github"
+
+	"grafana-plugin-loader/pkg/testutils"
 )
 
 func intPointer(x int) *int {
@@ -14,14 +15,7 @@ func intPointer(x int) *int {
 }
 
 func TestGetAndStoreTrafficViews(t *testing.T) {
-	tmpDir := t.TempDir()
-	databaseLocation := tmpDir + "/plugin.db"
-
-	db, _ := sql.Open("sqlite", databaseLocation)
-	defer db.Close()
-	_, _ = db.Exec(
-		"CREATE TABLE github_traffic_views (timestamp INTEGER PRIMARY KEY, count INTEGER, uniques INTEGER)",
-	)
+	db, databaseLocation := testutils.CreateDatabase(t)
 
 	testViews := []*github.TrafficData{
 		{Count: intPointer(33), Uniques: intPointer(22), Timestamp: &github.Timestamp{Time: time.Unix(123456789, 0)}},
@@ -55,14 +49,7 @@ func TestGetAndStoreTrafficViews(t *testing.T) {
 }
 
 func TestGetAndStoreTrafficViewsUpdate(t *testing.T) {
-	tmpDir := t.TempDir()
-	databaseLocation := tmpDir + "/plugin.db"
-
-	db, _ := sql.Open("sqlite", databaseLocation)
-	defer db.Close()
-	_, _ = db.Exec(
-		"CREATE TABLE github_traffic_views (timestamp INTEGER PRIMARY KEY, count INTEGER, uniques INTEGER)",
-	)
+	db, databaseLocation := testutils.CreateDatabase(t)
 	_, _ = db.Exec(
 		"INSERT INTO github_traffic_views (timestamp, count, uniques) VALUES (123, 2, 1)",
 	)
