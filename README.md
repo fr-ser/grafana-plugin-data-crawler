@@ -24,7 +24,7 @@ The plugin and repository names are currently hardcoded in `pkg/grafana/grafana.
 
 ### Database tables
 
-The tables are created with `make create-db`:
+The tables are defined in `schema.sql` (also used by the tests) and created with `make create-db`:
 
 | Table                  | Columns                                                          | Notes                                    |
 | ---------------------- | ---------------------------------------------------------------- | ---------------------------------------- |
@@ -85,8 +85,12 @@ your `PATH`.
 
 ### Testing
 
-`make test` runs the linter and the unit tests (`make test-lint` and `make test-unit` run them separately).
+`make test` runs the linter (including a `gofmt` check) and the unit tests (`make test-lint` and `make test-unit` run them separately).
 CI runs the same commands and also checks that the commands build.
+
+`make audit` checks the dependencies and the Go version for known vulnerabilities with
+[govulncheck](https://go.dev/doc/security/vuln/). It fails only for vulnerabilities in code that is actually called.
+CI runs it as a separate job.
 
 ### Running the commands locally
 
@@ -113,9 +117,9 @@ There is no `make` target to run the backup; use `go run ./pkg/commands/backup_d
 
 1. Run `make deploy`.
    It builds the executables for the Raspberry Pi Zero and copies them (renamed without the `_linux_arm5` suffix,
-   as the cron jobs expect), the `Makefile` and `.env` to `~/$(HOST_DIR)` on the device.
+   as the cron jobs expect), the `Makefile`, `schema.sql` and `.env` to `~/$(HOST_DIR)` on the device.
    Without `make`, do the same manually: run `make build`, copy the `build/*_linux_arm5` files to a `build/` folder
-   on the device and rename them.
+   on the device and rename them, and copy the `Makefile`, `schema.sql` and `.env` next to it.
 2. Copy the token files (`.github_token`, `.dropbox_token`) next to the `build/` folder on the device.
    They are not part of the repository.
 3. If the data of an existing installation should be kept, copy its `plugin.db` into the folder.
