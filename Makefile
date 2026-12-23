@@ -50,12 +50,13 @@ configure-cron:
 	(crontab -l ; echo "0 3 * * * cd $${PWD} && ./build/load_github") | sort - | uniq - | crontab -
 	(crontab -l ; echo "0 4 * * * cd $${PWD} && ./build/backup_database") | sort - | uniq - | crontab -
 
-#: Create the database with the required tables
-create-db:
-	sqlite3 -bail ${DB_LOCATION} < schema.sql
+#: Create the database or update it to the latest version (locally)
+migrate-db:
+	go run ./pkg/commands/migrate_database
 
 #: perform all initial steps to setup the tool on a new machine
-install-configure: configure-cron create-db
+install-configure: configure-cron
+	./build/migrate_database
 
 commands_to_build = $(subst pkg/commands/,,$(wildcard pkg/commands/*))
 #: builds executable files for the local and respberry pi zero architecture
@@ -81,13 +82,14 @@ $(build_raspberry_prefixed_commands): build-raspberry-%:
 ssh:
 	ssh $(HOST_USER)@$(HOST_IP)
 
-#: Build for the raspberry and copy executables, Makefile, schema and .env to the host (tokens/DB are not copied)
+#: Build for the raspberry and copy executables, Makefile and .env to the host (tokens/DB are not copied), then update its database
 deploy: build-raspberry
 	ssh $(HOST_USER)@$(HOST_IP) mkdir -p $(HOST_DIR)/build
 	for c in $(commands_to_build); do \
 		scp build/$${c}_linux_arm5 $(HOST_USER)@$(HOST_IP):$(HOST_DIR)/build/$$c || exit 1; \
 	done
-	scp Makefile schema.sql .env $(HOST_USER)@$(HOST_IP):$(HOST_DIR)/
+	scp Makefile .env $(HOST_USER)@$(HOST_IP):$(HOST_DIR)/
+	ssh $(HOST_USER)@$(HOST_IP) 'cd $(HOST_DIR) && ./build/migrate_database'
 
 #: Run the initial installation (database and cron jobs) on the host
 deploy-install:

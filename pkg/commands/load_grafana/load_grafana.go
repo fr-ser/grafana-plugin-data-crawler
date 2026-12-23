@@ -6,7 +6,9 @@ import (
 
 	"github.com/caarlos0/env/v6"
 
+	"grafana-plugin-loader/pkg/database"
 	"grafana-plugin-loader/pkg/grafana"
+	"grafana-plugin-loader/pkg/summary"
 	"grafana-plugin-loader/pkg/utils"
 )
 
@@ -40,6 +42,14 @@ func main() {
 	}
 	logger.Info("app started")
 
+	oldVersion, newVersion, err := database.Migrate(appConfig.DatabaseLocation)
+	if err != nil {
+		logger.Fatalf("error migrating the database: %v", err)
+	}
+	if oldVersion != newVersion {
+		logger.Infof("migrated the database from version %d to %d", oldVersion, newVersion)
+	}
+
 	pluginData, err := grafana.GetPluginData()
 	if err != nil {
 		logger.Fatalf("Error: %s", err)
@@ -51,6 +61,12 @@ func main() {
 		logger.Fatalf("Error: %s", err)
 	}
 	logger.Info("inserted the data into the database")
+
+	err = summary.RefreshGrafana(appConfig.DatabaseLocation)
+	if err != nil {
+		logger.Fatalf("Error: %s", err)
+	}
+	logger.Info("updated the daily summary")
 
 	logger.Info("app finished")
 
