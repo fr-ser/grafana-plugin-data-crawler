@@ -8,5 +8,9 @@ plugin.db.backup-v*
 .grafana_token
 .dropbox_token
 
+# local environment variables, e.g. the address of the host
+.env
+.envrc
+
 # deployment artifacts
 build

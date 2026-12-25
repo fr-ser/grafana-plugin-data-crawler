@@ -1,6 +1,3 @@
-include .env
-export $(shell sed 's/=.*//' .env)
-
 .PHONY: build
 
 help:
@@ -35,6 +32,9 @@ audit:
 
 #: Run all tests
 test: test-lint test-unit
+
+# log more details when running the commands by hand, can be changed with e.g. LOG_LEVEL=info make run-load-github
+run-load-grafana run-load-github migrate-db: export LOG_LEVEL ?= debug
 
 #: Run the command to load data from Grafana
 run-load-grafana:
@@ -101,12 +101,12 @@ ssh:
 
 # stop after about 30 seconds without an answer from the host instead of waiting for minutes
 ssh_options = -o ConnectTimeout=30 -o ServerAliveInterval=10 -o ServerAliveCountMax=3
-files_to_deploy = $(addsuffix _linux_arm5,$(addprefix build/,$(commands_to_build))) Makefile .env dashboards
+files_to_deploy = $(addsuffix _linux_arm5,$(addprefix build/,$(commands_to_build))) Makefile dashboards
 
 # Everything uses a single connection, as every additional login can fail.
 # The files are unpacked to the folder .deploy first, so that an interrupted copy does not break the installation.
 # The dashboards come last, as they need the updated database. The folder is replaced to also remove deleted dashboards.
-#: Build for the raspberry and copy executables, dashboards, Makefile and .env to the host (tokens/DB are not copied), then update its database
+#: Build for the raspberry and copy executables, dashboards and Makefile to the host (tokens/DB are not copied), then update its database
 deploy: build-raspberry
 	tar -czf - $(files_to_deploy) | ssh $(ssh_options) $(HOST_USER)@$(HOST_IP) 'set -e; \
 		mkdir -p $(HOST_DIR)/build $(HOST_DIR)/.deploy; \
@@ -114,7 +114,7 @@ deploy: build-raspberry
 		rm -rf .deploy/dashboards; \
 		tar -xzf - -C .deploy; \
 		for c in $(commands_to_build); do mv -f .deploy/build/$${c}_linux_arm5 build/$$c; done; \
-		mv -f .deploy/Makefile .deploy/.env .; \
+		mv -f .deploy/Makefile .; \
 		echo "copied all files"; \
 		./build/migrate_database; \
 		rm -rf dashboards; \
