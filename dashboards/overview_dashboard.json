@@ -275,7 +275,7 @@
         "w": 10,
         "h": 10
       },
-      "description": "grafana.com downloads in each month since the first crawl. The first and the current month are incomplete.",
+      "description": "grafana.com downloads in each of the past 12 months, including the current one, which is incomplete.",
       "datasource": {
         "type": "frser-sqlite-datasource",
         "uid": "${datasource}"
@@ -288,8 +288,8 @@
             "uid": "${datasource}"
           },
           "queryType": "table",
-          "queryText": "SELECT strftime('%Y-%m', day, 'unixepoch') AS month, sum(downloads) AS downloads\nFROM grafana_daily WHERE downloads IS NOT NULL\nGROUP BY 1 ORDER BY 1",
-          "rawQueryText": "SELECT strftime('%Y-%m', day, 'unixepoch') AS month, sum(downloads) AS downloads\nFROM grafana_daily WHERE downloads IS NOT NULL\nGROUP BY 1 ORDER BY 1",
+          "queryText": "SELECT strftime('%Y-%m', day, 'unixepoch') AS month, sum(downloads) AS downloads\nFROM grafana_daily WHERE downloads IS NOT NULL\nAND day >= CAST(strftime('%s', $__to / 1000, 'unixepoch', 'start of month', '-11 months') AS INTEGER)\nGROUP BY 1 ORDER BY 1",
+          "rawQueryText": "SELECT strftime('%Y-%m', day, 'unixepoch') AS month, sum(downloads) AS downloads\nFROM grafana_daily WHERE downloads IS NOT NULL\nAND day >= CAST(strftime('%s', $__to / 1000, 'unixepoch', 'start of month', '-11 months') AS INTEGER)\nGROUP BY 1 ORDER BY 1",
           "timeColumns": []
         }
       ],
