@@ -95,6 +95,58 @@ imported into Grafana by hand when they change.
    | `HOST_USER`       | User on the device                                                                   |
    | `HOST_DIR`        | Folder of the installation, relative to the home folder                              |
 
+## Recovering from Wi-Fi crashes
+
+The software inside the Wi-Fi chip of a Raspberry Pi can crash. Linux then removes the network device `wlan0`, so there
+is nothing left to reconnect with. The device keeps running, but it stays offline until it is restarted.
+
+This happened once in about 21 months on a Raspberry Pi Zero 2 W, on 2026-12-23, 3 seconds after a deployment started
+to copy a file. Linux tried to start the chip again, which failed, and the device was offline for two days until it was
+power cycled. The cause of the crash is not known. The kernel log showed:
+
+```text
+brcmf_fw_crashed: Firmware has halted or crashed
+mmc1: card 0001 removed
+mmc1: error -22 whilst initialising SDIO card
+```
+
+### Restart when the Wi-Fi device is gone
+
+Run on the device:
+
+```sh
+echo '*/10 * * * * root [ -e /sys/class/net/wlan0 ] || [ $(cut -d. -f1 /proc/uptime) -lt 3600 ] || { logger -t wifi-watchdog "wlan0 is gone, rebooting"; /sbin/reboot; }' | sudo tee /etc/cron.d/wifi-watchdog
+```
+
+- It checks every 10 minutes whether `wlan0` still exists. It does not check the connection, so an outage of the router
+  or the internet does not restart the device.
+- It does nothing in the first hour after a start. If the Wi-Fi device stays missing, the device restarts about once per
+  hour instead of all the time, which leaves time to log in with a keyboard and screen.
+- A restart does not cut the power like unplugging does, so it may not always bring the chip back. This has not been
+  tested with a real crash.
+- Do not use it on a device without Wi-Fi, as it would restart every hour.
+
+To see whether it restarted the device, run `sudo journalctl -t wifi-watchdog`.
+
+### Turn off Wi-Fi power saving (optional)
+
+Power saving is a common source of problems with these chips. It is not known whether it played a part in the crash
+above. On a system that uses NetworkManager, run this and restart the device:
+
+```sh
+sudo nmcli connection modify "$(nmcli -g GENERAL.CONNECTION device show wlan0)" 802-11-wireless.powersave 2
+```
+
+### Finding the cause of an outage
+
+- `load_grafana.log` and `load_github.log`: entries for the time of the outage mean that the device was running.
+  `lookup ... on [::1]:53: ... connection refused` means that it had no network configuration.
+- `sudo journalctl --list-boots`: shows when the device was running. If only the current start is listed, the older logs
+  were not kept.
+- `sudo journalctl _TRANSPORT=kernel | grep 'Firmware has halted'`: lists all crashes of the Wi-Fi chip in the logs.
+
+If a deployment is interrupted, run it again, as it can leave a half-copied command behind.
+
 ## Running Grafana on a Raspberry Pi Zero 2
 
 The crawler itself needs little memory (`load_grafana` peaks at about 16 MB), but Grafana is a tight fit for the
