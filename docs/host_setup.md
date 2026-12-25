@@ -53,8 +53,7 @@ Run `make deploy` again. It also updates the database and the dashboards, unless
 - `over_time_dashboard.json`: downloads and installs by Grafana version in each of the past 12 months.
 - `crawler_dashboard.json`: results, durations, errors and log lines of the crawler commands.
 
-They are tested with Grafana 8.5, 11.6 and 12.0 (`crawler_dashboard.json`, `weekly_dashboard.json` and `over_time_dashboard.json` with 8.5 and 12.4). Days are in UTC, and
-the downloads found by a nightly crawl count for the day before.
+They are tested with Grafana 12.4. Days are in UTC, and the downloads found by a nightly crawl count for the day before.
 
 To use them, add a data source of the
 [SQLite plugin](https://grafana.com/grafana/plugins/frser-sqlite-datasource/) named **`PluginDB`** that
