@@ -34,8 +34,11 @@ The tables are defined by the [migrations](#migrations):
 | `github_releases`      | `timestamp INTEGER, tag TEXT, asset_name TEXT, downloads INTEGER` | one row per release asset and run        |
 | `grafana_daily`         | `day, version, total, downloads, last_crawl`                    | summary of `grafana`, one row per version and day |
 | `github_releases_daily` | `day, tag, asset_name, total, downloads, last_crawl`            | summary of the `.zip` files in `github_releases`, one row per asset and day |
+| `crawler_runs`          | `id, command, timestamp, duration_ms, status, error`            | one row per run of a command, see [Monitoring](#monitoring) |
+| `crawler_logs`          | `run_id, line, timestamp_ms, level, message`                    | the log lines of the runs                |
 
-All timestamps are Unix timestamps in seconds. The crawled download counts are totals.
+All timestamps are Unix timestamps in seconds, except for `timestamp_ms` (milliseconds).
+The crawled download counts are totals.
 
 The daily downloads are the difference between the totals of two days. Calculating them needs the whole history, which
 is slow on a Raspberry Pi when every panel of a dashboard does it. The `*_daily` tables therefore contain the result.
@@ -56,9 +59,23 @@ also do it when they start, so a forgotten migration does not stop the crawling.
   The copies are not deleted automatically.
 - Commands that are older than the database refuse to load data into it.
 
-To change the tables, add a file with the next number, e.g. `0003_add_country.sql`. Never change a migration that was
+To change the tables, add a file with the next number, e.g. `0004_add_country.sql`. Never change a migration that was
 already deployed, as it does not run again. The tests check the numbering and that all dashboard queries work
 with the latest tables.
+
+### Monitoring
+
+Every command stores its runs and log lines in the database, which the dashboard `dashboards/crawler_dashboard.json`
+shows. The code is in `pkg/crawler_run/`.
+
+- The `status` of a run is `running`, `success` or `failed` (with the `error`). A run that was killed, e.g. by a power
+  cut, stays at `running`. The dashboard shows it as aborted after an hour.
+- Runs are deleted after a year, together with their log lines. That is about 0.3 MB in total. There are also hard limits,
+  which keep the history below about 20 MB if something goes wrong: 5,000 runs, 20,000 log lines, 1,000 lines per run and
+  500 bytes per message. The log files are not affected by them.
+- If a run cannot be stored, the command continues. The log files contain everything in any case, so check them if a run
+  is missing in the dashboard, e.g. because the database is damaged or a command could not start.
+- The backup is uploaded while `backup_database` is running, so the last run in the uploaded database is unfinished.
 
 ## Configuration
 
@@ -130,7 +147,7 @@ There is no `make` target to run the backup; use `go run ./pkg/commands/backup_d
 ## Host setup
 
 [docs/host_setup.md](docs/host_setup.md) describes how to deploy the crawler to a device (by hand or with GitHub Actions),
-import the dashboards, handle Wi-Fi crashes and run Grafana on a Raspberry Pi Zero 2.
+load the dashboards into Grafana, handle Wi-Fi crashes and run Grafana on a Raspberry Pi Zero 2.
 
 ## License
 

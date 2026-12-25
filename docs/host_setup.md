@@ -17,11 +17,11 @@ The commands and their configuration are described in the [README](../README.md)
 
 1. Run `make deploy`.
    It builds the executables for the Raspberry Pi Zero and copies them (renamed without the `_linux_arm5` suffix,
-   as the cron jobs expect), the `Makefile` and `.env` to `~/$(HOST_DIR)` on the device.
+   as the cron jobs expect), the `dashboards/`, the `Makefile` and `.env` to `~/$(HOST_DIR)` on the device.
    Afterwards it creates or updates the database on the device with `migrate_database`.
    The installed files are only replaced after all of them have arrived, so if the connection is lost, just run it again.
    Without `make`, do the same manually: run `make build`, copy the `build/*_linux_arm5` files to a `build/` folder
-   on the device and rename them, and copy the `Makefile` and `.env` next to it.
+   on the device and rename them, and copy `dashboards/`, the `Makefile` and `.env` next to it.
 2. Copy the token files (`.github_token`, `.dropbox_token`) next to the `build/` folder on the device.
    They are not part of the repository.
 3. If the data of an existing installation should be kept, copy its `plugin.db` into the folder, replacing the
@@ -32,14 +32,15 @@ The commands and their configuration are described in the [README](../README.md)
    - 04:00: `backup_database`
 
    The commands run in that folder, so the database, logs and token files are all found at their defaults.
-5. Verify: run `./build/load_grafana` once by hand, then check `crontab -l` and the log files.
+5. Verify: run `./build/load_grafana` once by hand, then check `crontab -l` and the log files
+   (or the crawler dashboard, see [Dashboards](#dashboards)).
    Running `make configure-cron` twice does not duplicate the entries.
    When moving to a new device, remove the cron jobs from the old one (`crontab -e`) so that only one device writes
    the backup and data.
 
 ### Updates
 
-Run `make deploy` again. It also updates the database. If the dashboards changed, import them again afterwards
+Run `make deploy` again. It also updates the database and the dashboards, unless the dashboards were imported by hand
 (see [Dashboards](#dashboards)).
 
 ## Dashboards
@@ -49,30 +50,40 @@ Run `make deploy` again. It also updates the database. If the dashboards changed
 - `overview_dashboard.json`: totals, trends, release comparison, GitHub traffic and the age of the latest data.
 - `grafana_dashboard.json`: cumulative and daily Grafana downloads for each version.
 - `github_dashboard.json`: repository views and daily downloads for each GitHub release.
+- `crawler_dashboard.json`: results, durations, errors and log lines of the crawler commands.
 
-They are tested with Grafana 8.5, 11.6 and 12.0. Days are in UTC, and the downloads found by a nightly crawl
-count for the day before.
+They are tested with Grafana 8.5, 11.6 and 12.0 (`crawler_dashboard.json` with 8.5 and 12.4). Days are in UTC, and
+the downloads found by a nightly crawl count for the day before.
 
 To use them, add a data source of the
 [SQLite plugin](https://grafana.com/grafana/plugins/frser-sqlite-datasource/) named **`PluginDB`** that
 points to the database (the dashboards select that name by default, another one can be picked at the top),
-then import the JSON files in Grafana (Dashboards > New > Import).
+then load the dashboards in one of these ways:
 
-Alternatively, import all of them from the command line on the device that runs Grafana. This asks for the password of
-the Grafana user `admin` (change `-u admin` if yours has another name) once per dashboard and overwrites dashboards that
-were imported before:
+- **Grafana runs on the same device as the crawler**: run `make configure-grafana` once in `~/$(HOST_DIR)` on the device,
+  after the first `make deploy`. It needs `sudo` and restarts Grafana. From then on Grafana loads the dashboards from the
+  folder `dashboards/`, which every `make deploy` updates. Changes appear within about a minute. The `grafana` user needs
+  [access to the folder](#access-to-the-database).
+- **Grafana runs somewhere else**: import the JSON files by hand (Dashboards > New > Import), also after every change.
 
-```sh
-for d in overview grafana github; do (echo '{"overwrite":true,"dashboard":'; curl -s https://raw.githubusercontent.com/fr-ser/grafana-plugin-data-crawler/main/dashboards/${d}_dashboard.json; echo '}') | curl -s -u admin -H 'Content-Type: application/json' -d @- http://localhost:3000/api/dashboards/db; echo; done
-```
+About `make configure-grafana`:
+
+- It creates `/etc/grafana/provisioning/dashboards/plugin-data-crawler.yaml`. When that file is deleted, Grafana removes
+  the dashboards at its next start.
+- Dashboards that were imported by hand before are replaced, including changes that were made in Grafana. Export them
+  first if they should be kept.
+- The dashboards cannot be saved in Grafana anymore. To change one, save a copy in Grafana, edit it there and put its
+  exported JSON (not the variant for sharing externally) into `dashboards/`, with the `uid` and `title` of the original.
+- If a dashboard does not change, check `journalctl -u grafana-server`. Grafana keeps the old version of a dashboard if
+  it cannot read the file.
 
 ## Deploying with GitHub Actions
 
 The workflow `.github/workflows/deploy.yml` runs `make deploy` for the `main` branch. It only runs when it is started by
 hand: Actions > Deploy > Run workflow. It does not run the tests, so check that they passed on `main`.
 
-It updates an existing installation, so do the [first deployment](#deployment) by hand. The dashboards still have to be
-imported into Grafana by hand when they change.
+It updates an existing installation, so do the [first deployment](#deployment) by hand. This includes
+`make configure-grafana`, as Grafana otherwise does not load the [dashboards](#dashboards).
 
 1. **Access**: SSH on the device has to be reachable from the internet. As anybody can then try to log in, only allow
    keys: set `PasswordAuthentication no` in `/etc/ssh/sshd_config`, after checking that the login with your own key works.

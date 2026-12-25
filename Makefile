@@ -50,6 +50,23 @@ configure-cron:
 	(crontab -l ; echo "0 3 * * * cd $${PWD} && ./build/load_github") | sort - | uniq - | crontab -
 	(crontab -l ; echo "0 4 * * * cd $${PWD} && ./build/backup_database") | sort - | uniq - | crontab -
 
+grafana_provisioning = /etc/grafana/provisioning
+define grafana_dashboards_config
+apiVersion: 1
+providers:
+  - name: plugin-data-crawler
+    type: file
+    updateIntervalSeconds: 60
+    options:
+      path: "$(CURDIR)/dashboards"
+endef
+export grafana_dashboards_config
+
+#: Let the Grafana server on this machine load the dashboards from this folder (needs sudo)
+configure-grafana:
+	echo "$$grafana_dashboards_config" | sudo tee $(grafana_provisioning)/dashboards/plugin-data-crawler.yaml
+	sudo systemctl restart grafana-server
+
 #: Create the database or update it to the latest version (locally)
 migrate-db:
 	go run ./pkg/commands/migrate_database
@@ -84,20 +101,25 @@ ssh:
 
 # stop after about 30 seconds without an answer from the host instead of waiting for minutes
 ssh_options = -o ConnectTimeout=30 -o ServerAliveInterval=10 -o ServerAliveCountMax=3
-files_to_deploy = $(addsuffix _linux_arm5,$(addprefix build/,$(commands_to_build))) Makefile .env
+files_to_deploy = $(addsuffix _linux_arm5,$(addprefix build/,$(commands_to_build))) Makefile .env dashboards
 
 # Everything uses a single connection, as every additional login can fail.
 # The files are unpacked to the folder .deploy first, so that an interrupted copy does not break the installation.
-#: Build for the raspberry and copy executables, Makefile and .env to the host (tokens/DB are not copied), then update its database
+# The dashboards come last, as they need the updated database. The folder is replaced to also remove deleted dashboards.
+#: Build for the raspberry and copy executables, dashboards, Makefile and .env to the host (tokens/DB are not copied), then update its database
 deploy: build-raspberry
 	tar -czf - $(files_to_deploy) | ssh $(ssh_options) $(HOST_USER)@$(HOST_IP) 'set -e; \
 		mkdir -p $(HOST_DIR)/build $(HOST_DIR)/.deploy; \
 		cd $(HOST_DIR); \
+		rm -rf .deploy/dashboards; \
 		tar -xzf - -C .deploy; \
 		for c in $(commands_to_build); do mv -f .deploy/build/$${c}_linux_arm5 build/$$c; done; \
 		mv -f .deploy/Makefile .deploy/.env .; \
 		echo "copied all files"; \
-		./build/migrate_database'
+		./build/migrate_database; \
+		rm -rf dashboards; \
+		mv .deploy/dashboards .; \
+		echo "updated the dashboards"'
 
 #: Run the initial installation (database and cron jobs) on the host
 deploy-install:

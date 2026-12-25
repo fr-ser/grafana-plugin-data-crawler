@@ -1,0 +1,736 @@
+{
+  "title": "Crawler Monitoring",
+  "uid": "crawler-monitoring",
+  "description": "Runs and logs of the crawler commands",
+  "tags": [
+    "sqlite-plugin"
+  ],
+  "schemaVersion": 36,
+  "version": 1,
+  "id": null,
+  "editable": true,
+  "graphTooltip": 1,
+  "timezone": "utc",
+  "refresh": "",
+  "time": {
+    "from": "now-30d",
+    "to": "now"
+  },
+  "timepicker": {},
+  "annotations": {
+    "list": []
+  },
+  "links": [],
+  "templating": {
+    "list": [
+      {
+        "name": "datasource",
+        "label": "Data source",
+        "type": "datasource",
+        "query": "frser-sqlite-datasource",
+        "regex": "",
+        "current": {
+          "selected": true,
+          "text": "PluginDB",
+          "value": "PluginDB"
+        },
+        "hide": 0,
+        "includeAll": false,
+        "multi": false,
+        "options": [],
+        "refresh": 1
+      },
+      {
+        "name": "log_command",
+        "label": "Log: command",
+        "type": "custom",
+        "query": "load_grafana,load_github,backup_database,migrate_database",
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "options": [
+          {
+            "selected": true,
+            "text": "All",
+            "value": "$__all"
+          },
+          {
+            "selected": false,
+            "text": "load_grafana",
+            "value": "load_grafana"
+          },
+          {
+            "selected": false,
+            "text": "load_github",
+            "value": "load_github"
+          },
+          {
+            "selected": false,
+            "text": "backup_database",
+            "value": "backup_database"
+          },
+          {
+            "selected": false,
+            "text": "migrate_database",
+            "value": "migrate_database"
+          }
+        ],
+        "hide": 0,
+        "includeAll": true,
+        "multi": true,
+        "skipUrlSync": false
+      },
+      {
+        "name": "log_level",
+        "label": "Log: level",
+        "type": "custom",
+        "query": "debug,info,warn,error,fatal",
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "options": [
+          {
+            "selected": true,
+            "text": "All",
+            "value": "$__all"
+          },
+          {
+            "selected": false,
+            "text": "debug",
+            "value": "debug"
+          },
+          {
+            "selected": false,
+            "text": "info",
+            "value": "info"
+          },
+          {
+            "selected": false,
+            "text": "warn",
+            "value": "warn"
+          },
+          {
+            "selected": false,
+            "text": "error",
+            "value": "error"
+          },
+          {
+            "selected": false,
+            "text": "fatal",
+            "value": "fatal"
+          }
+        ],
+        "hide": 0,
+        "includeAll": true,
+        "multi": true,
+        "skipUrlSync": false
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Time Since the Last Successful Run",
+      "type": "stat",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 4
+      },
+      "description": "The commands run once a day. Orange: at least one missed or failed run, red: at least two.",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "${datasource}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "${datasource}"
+          },
+          "queryType": "table",
+          "queryText": "SELECT\n    strftime('%s', 'now') - max(CASE WHEN command = 'load_grafana' THEN timestamp END) AS load_grafana\n    , strftime('%s', 'now') - max(CASE WHEN command = 'load_github' THEN timestamp END) AS load_github\n    , strftime('%s', 'now') - max(CASE WHEN command = 'backup_database' THEN timestamp END) AS backup_database\nFROM crawler_runs WHERE status = 'success'",
+          "rawQueryText": "SELECT\n    strftime('%s', 'now') - max(CASE WHEN command = 'load_grafana' THEN timestamp END) AS load_grafana\n    , strftime('%s', 'now') - max(CASE WHEN command = 'load_github' THEN timestamp END) AS load_github\n    , strftime('%s', 'now') - max(CASE WHEN command = 'backup_database' THEN timestamp END) AS backup_database\nFROM crawler_runs WHERE status = 'success'",
+          "timeColumns": []
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "color": {
+            "mode": "thresholds"
+          },
+          "noValue": "never",
+          "decimals": 1,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 93600
+              },
+              {
+                "color": "red",
+                "value": 180000
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "textMode": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/.*/",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 2,
+      "title": "Runs in Range",
+      "type": "stat",
+      "gridPos": {
+        "x": 16,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "description": "All runs in the selected time range, including the ones that were started by hand.",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "${datasource}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "${datasource}"
+          },
+          "queryType": "table",
+          "queryText": "SELECT count(*) AS runs FROM crawler_runs WHERE timestamp >= $__from / 1000 AND timestamp <= $__to / 1000",
+          "rawQueryText": "SELECT count(*) AS runs FROM crawler_runs WHERE timestamp >= $__from / 1000 AND timestamp <= $__to / 1000",
+          "timeColumns": []
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "textMode": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/.*/",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 3,
+      "title": "Problems in Range",
+      "type": "stat",
+      "gridPos": {
+        "x": 20,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "description": "Runs that failed or were aborted, i.e. did not finish within an hour.",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "${datasource}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "${datasource}"
+          },
+          "queryType": "table",
+          "queryText": "SELECT count(*) AS problems FROM crawler_runs\nWHERE timestamp >= $__from / 1000 AND timestamp <= $__to / 1000\nAND CASE WHEN status = 'running' AND timestamp < strftime('%s', 'now') - 3600 THEN 'aborted' ELSE status END IN ('failed', 'aborted')",
+          "rawQueryText": "SELECT count(*) AS problems FROM crawler_runs\nWHERE timestamp >= $__from / 1000 AND timestamp <= $__to / 1000\nAND CASE WHEN status = 'running' AND timestamp < strftime('%s', 'now') - 3600 THEN 'aborted' ELSE status END IN ('failed', 'aborted')",
+          "timeColumns": []
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "textMode": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/.*/",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 4,
+      "title": "Result per Day",
+      "type": "status-history",
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 24,
+        "h": 6
+      },
+      "description": "The result of the last run of each day (UTC). A gap means that the command did not run.",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "${datasource}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "${datasource}"
+          },
+          "queryType": "table",
+          "queryText": "WITH last_runs AS (\n    SELECT timestamp / 86400 * 86400 AS day, command, max(id) AS id\n    FROM crawler_runs WHERE timestamp >= $__from / 1000 AND timestamp <= $__to / 1000\n    GROUP BY 1, 2\n)\nSELECT day\n    , max(CASE WHEN r.command = 'load_grafana' THEN CASE WHEN status = 'running' AND timestamp < strftime('%s', 'now') - 3600 THEN 'aborted' ELSE status END END) AS load_grafana\n    , max(CASE WHEN r.command = 'load_github' THEN CASE WHEN status = 'running' AND timestamp < strftime('%s', 'now') - 3600 THEN 'aborted' ELSE status END END) AS load_github\n    , max(CASE WHEN r.command = 'backup_database' THEN CASE WHEN status = 'running' AND timestamp < strftime('%s', 'now') - 3600 THEN 'aborted' ELSE status END END) AS backup_database\nFROM last_runs JOIN crawler_runs r USING (id)\nGROUP BY day ORDER BY day",
+          "rawQueryText": "WITH last_runs AS (\n    SELECT timestamp / 86400 * 86400 AS day, command, max(id) AS id\n    FROM crawler_runs WHERE timestamp >= $__from / 1000 AND timestamp <= $__to / 1000\n    GROUP BY 1, 2\n)\nSELECT day\n    , max(CASE WHEN r.command = 'load_grafana' THEN CASE WHEN status = 'running' AND timestamp < strftime('%s', 'now') - 3600 THEN 'aborted' ELSE status END END) AS load_grafana\n    , max(CASE WHEN r.command = 'load_github' THEN CASE WHEN status = 'running' AND timestamp < strftime('%s', 'now') - 3600 THEN 'aborted' ELSE status END END) AS load_github\n    , max(CASE WHEN r.command = 'backup_database' THEN CASE WHEN status = 'running' AND timestamp < strftime('%s', 'now') - 3600 THEN 'aborted' ELSE status END END) AS backup_database\nFROM last_runs JOIN crawler_runs r USING (id)\nGROUP BY day ORDER BY day",
+          "timeColumns": [
+            "day"
+          ]
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "success": {
+                  "text": "OK",
+                  "color": "green",
+                  "index": 0
+                },
+                "failed": {
+                  "text": "Failed",
+                  "color": "red",
+                  "index": 1
+                },
+                "aborted": {
+                  "text": "Aborted",
+                  "color": "orange",
+                  "index": 2
+                },
+                "running": {
+                  "text": "Running",
+                  "color": "blue",
+                  "index": 3
+                }
+              }
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "custom": {
+            "fillOpacity": 80,
+            "lineWidth": 0
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "showValue": "never",
+        "rowHeight": 0.8,
+        "colWidth": 0.9,
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 5,
+      "title": "Duration",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 10,
+        "w": 24,
+        "h": 8
+      },
+      "description": "How long the successful runs took.",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "${datasource}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "${datasource}"
+          },
+          "queryType": "time series",
+          "queryText": "SELECT timestamp, command, duration_ms\nFROM crawler_runs WHERE timestamp >= $__from / 1000 AND timestamp <= $__to / 1000\nAND status = 'success' AND command IN ('load_grafana', 'load_github', 'backup_database')\nORDER BY timestamp",
+          "rawQueryText": "SELECT timestamp, command, duration_ms\nFROM crawler_runs WHERE timestamp >= $__from / 1000 AND timestamp <= $__to / 1000\nAND status = 'success' AND command IN ('load_grafana', 'load_github', 'backup_database')\nORDER BY timestamp",
+          "timeColumns": [
+            "timestamp"
+          ]
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "min": 0,
+          "displayName": "${__field.labels.command}",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "always",
+            "pointSize": 8,
+            "spanNulls": true
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "load_grafana"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#3987e5"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "load_github"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#d95926"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "backup_database"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#199e70"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 6,
+      "title": "Latest Runs",
+      "type": "table",
+      "gridPos": {
+        "x": 0,
+        "y": 18,
+        "w": 24,
+        "h": 9
+      },
+      "description": "The last 100 runs of the selected time range, including the database updates of a deployment (migrate_database).",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "${datasource}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "${datasource}"
+          },
+          "queryType": "table",
+          "queryText": "SELECT timestamp AS \"Started\", command AS \"Command\"\n, CASE WHEN status = 'running' AND timestamp < strftime('%s', 'now') - 3600 THEN 'aborted' ELSE status END AS \"Result\"\n, duration_ms AS \"Duration\"\n, (SELECT count(*) FROM crawler_logs WHERE run_id = r.id AND level = 'warn') AS \"Warnings\"\n, error AS \"Error\"\nFROM crawler_runs r WHERE timestamp >= $__from / 1000 AND timestamp <= $__to / 1000\nORDER BY id DESC LIMIT 100",
+          "rawQueryText": "SELECT timestamp AS \"Started\", command AS \"Command\"\n, CASE WHEN status = 'running' AND timestamp < strftime('%s', 'now') - 3600 THEN 'aborted' ELSE status END AS \"Result\"\n, duration_ms AS \"Duration\"\n, (SELECT count(*) FROM crawler_logs WHERE run_id = r.id AND level = 'warn') AS \"Warnings\"\n, error AS \"Error\"\nFROM crawler_runs r WHERE timestamp >= $__from / 1000 AND timestamp <= $__to / 1000\nORDER BY id DESC LIMIT 100",
+          "timeColumns": [
+            "Started"
+          ]
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "-",
+          "custom": {
+            "align": "left"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Started"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 200
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Command"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 160
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Result"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "success": {
+                        "text": "OK",
+                        "color": "green",
+                        "index": 0
+                      },
+                      "failed": {
+                        "text": "Failed",
+                        "color": "red",
+                        "index": 1
+                      },
+                      "aborted": {
+                        "text": "Aborted",
+                        "color": "orange",
+                        "index": 2
+                      },
+                      "running": {
+                        "text": "Running",
+                        "color": "blue",
+                        "index": 3
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.displayMode",
+                "value": "color-text"
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "custom.width",
+                "value": 90
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Duration"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "ms"
+              },
+              {
+                "id": "custom.align",
+                "value": "right"
+              },
+              {
+                "id": "custom.width",
+                "value": 100
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Warnings"
+            },
+            "properties": [
+              {
+                "id": "custom.align",
+                "value": "right"
+              },
+              {
+                "id": "custom.width",
+                "value": 90
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      }
+    },
+    {
+      "id": 7,
+      "title": "Log",
+      "type": "logs",
+      "gridPos": {
+        "x": 0,
+        "y": 27,
+        "w": 24,
+        "h": 14
+      },
+      "description": "The latest 1000 log lines of the selected time range. The filters at the top only apply to this panel.",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "${datasource}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "${datasource}"
+          },
+          "queryType": "table",
+          "queryText": "SELECT strftime('%Y-%m-%dT%H:%M:%fZ', l.timestamp_ms / 1000.0, 'unixepoch') AS time\n, r.command || ': ' || l.message AS message, l.level\nFROM crawler_logs l JOIN crawler_runs r ON r.id = l.run_id\nWHERE r.timestamp >= $__from / 1000 AND r.timestamp <= $__to / 1000\nAND r.command IN (${log_command:singlequote}) AND l.level IN (${log_level:singlequote})\nORDER BY l.run_id DESC, l.line DESC LIMIT 1000",
+          "rawQueryText": "SELECT strftime('%Y-%m-%dT%H:%M:%fZ', l.timestamp_ms / 1000.0, 'unixepoch') AS time\n, r.command || ': ' || l.message AS message, l.level\nFROM crawler_logs l JOIN crawler_runs r ON r.id = l.run_id\nWHERE r.timestamp >= $__from / 1000 AND r.timestamp <= $__to / 1000\nAND r.command IN (${log_command:singlequote}) AND l.level IN (${log_level:singlequote})\nORDER BY l.run_id DESC, l.line DESC LIMIT 1000",
+          "timeColumns": [
+            "time"
+          ]
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "showTime": true,
+        "showLabels": false,
+        "showCommonLabels": false,
+        "wrapLogMessage": true,
+        "prettifyLogMessage": false,
+        "enableLogDetails": false,
+        "dedupStrategy": "none",
+        "sortOrder": "Descending"
+      }
+    }
+  ]
+}
