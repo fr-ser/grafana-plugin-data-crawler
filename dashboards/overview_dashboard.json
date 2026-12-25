@@ -52,7 +52,7 @@
       "gridPos": {
         "x": 0,
         "y": 0,
-        "w": 8,
+        "w": 12,
         "h": 3
       },
       "description": "All plugin downloads reported by grafana.com, over all versions, as of the latest crawl.",
@@ -104,9 +104,9 @@
       "title": "Downloads (30 days)",
       "type": "stat",
       "gridPos": {
-        "x": 8,
+        "x": 12,
         "y": 0,
-        "w": 8,
+        "w": 12,
         "h": 3
       },
       "description": "New grafana.com downloads in the past 30 days.",
@@ -135,61 +135,6 @@
             "fixedColor": "text"
           },
           "noValue": "n/a"
-        },
-        "overrides": []
-      },
-      "options": {
-        "colorMode": "none",
-        "graphMode": "none",
-        "justifyMode": "auto",
-        "orientation": "auto",
-        "textMode": "auto",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        }
-      }
-    },
-    {
-      "id": 3,
-      "title": "Change vs Previous 30 Days",
-      "type": "stat",
-      "gridPos": {
-        "x": 16,
-        "y": 0,
-        "w": 8,
-        "h": 3
-      },
-      "description": "Downloads in the past 30 days compared with the 30 days before. n/a when the data does not reach back far enough.",
-      "datasource": {
-        "type": "frser-sqlite-datasource",
-        "uid": "${datasource}"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "frser-sqlite-datasource",
-            "uid": "${datasource}"
-          },
-          "queryType": "table",
-          "queryText": "WITH bounds AS (\n    -- only days with data, so that an incomplete current day does not distort the comparison\n    SELECT min(day) AS first_day, max(day) + 86400 - min(day) AS length\n    FROM grafana_daily WHERE day >= $__from / 1000 AND day <= $__to / 1000\n)\n, periods AS (\n    SELECT sum(CASE WHEN day >= first_day THEN downloads END) AS current\n    , sum(CASE WHEN day < first_day THEN downloads END) AS previous\n    , first_day - length AS previous_start\n    FROM grafana_daily CROSS JOIN bounds\n    WHERE day >= first_day - length AND day < first_day + length\n)\nSELECT CASE WHEN (SELECT min(day) FROM grafana_daily) < previous_start\n    THEN 1.0 * current / nullif(previous, 0) - 1 END AS change\nFROM periods",
-          "rawQueryText": "WITH bounds AS (\n    -- only days with data, so that an incomplete current day does not distort the comparison\n    SELECT min(day) AS first_day, max(day) + 86400 - min(day) AS length\n    FROM grafana_daily WHERE day >= $__from / 1000 AND day <= $__to / 1000\n)\n, periods AS (\n    SELECT sum(CASE WHEN day >= first_day THEN downloads END) AS current\n    , sum(CASE WHEN day < first_day THEN downloads END) AS previous\n    , first_day - length AS previous_start\n    FROM grafana_daily CROSS JOIN bounds\n    WHERE day >= first_day - length AND day < first_day + length\n)\nSELECT CASE WHEN (SELECT min(day) FROM grafana_daily) < previous_start\n    THEN 1.0 * current / nullif(previous, 0) - 1 END AS change\nFROM periods",
-          "timeColumns": []
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "percentunit",
-          "color": {
-            "mode": "fixed",
-            "fixedColor": "text"
-          },
-          "noValue": "n/a",
-          "decimals": 1
         },
         "overrides": []
       },
