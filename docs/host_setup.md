@@ -47,17 +47,19 @@ Run `make deploy` again. It also updates the database and the dashboards, unless
 
 `dashboards/` contains the Grafana dashboards for the collected data:
 
+- `weekly_dashboard.json`: a short summary for the phone: last run of the crawler, latest plugin versions, and the downloads by
+  plugin version and installs by Grafana version of the past 7 days.
 - `overview_dashboard.json`: totals, trends, release comparison, installs by Grafana version, GitHub traffic and the age of the latest data.
 - `grafana_dashboard.json`: cumulative and daily Grafana downloads for each version.
 - `github_dashboard.json`: repository views and daily downloads for each GitHub release.
 - `crawler_dashboard.json`: results, durations, errors and log lines of the crawler commands.
 
-They are tested with Grafana 8.5, 11.6 and 12.0 (`crawler_dashboard.json` with 8.5 and 12.4). Days are in UTC, and
+They are tested with Grafana 8.5, 11.6 and 12.0 (`crawler_dashboard.json` and `weekly_dashboard.json` with 8.5 and 12.4). Days are in UTC, and
 the downloads found by a nightly crawl count for the day before.
 
 To use them, add a data source of the
 [SQLite plugin](https://grafana.com/grafana/plugins/frser-sqlite-datasource/) named **`PluginDB`** that
-points to the database (the dashboards select that name by default, another one can be picked at the top),
+points to the database (the dashboards select that name by default, another one can be picked at the top, except in the weekly summary),
 then load the dashboards in one of these ways:
 
 - **Grafana runs on the same device as the crawler**: run `make configure-grafana` once in `~/$(HOST_DIR)` on the device,
