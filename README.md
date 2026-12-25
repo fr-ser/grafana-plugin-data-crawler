@@ -147,7 +147,7 @@ There is no `make` target to run the backup; use `go run ./pkg/commands/backup_d
 ## Host setup
 
 [docs/host_setup.md](docs/host_setup.md) describes how to deploy the crawler to a device (by hand or with GitHub Actions),
-import the dashboards, handle Wi-Fi crashes and run Grafana on a Raspberry Pi Zero 2.
+load the dashboards into Grafana, handle Wi-Fi crashes and run Grafana on a Raspberry Pi Zero 2.
 
 ## License
 
