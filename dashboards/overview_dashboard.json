@@ -1,7 +1,7 @@
 {
   "title": "Plugin Overview",
   "uid": "plugin-overview",
-  "description": "Downloads, releases and repository traffic of the frser-sqlite-datasource plugin",
+  "description": "Downloads, releases and Grafana versions of the frser-sqlite-datasource plugin",
   "tags": [
     "sqlite-plugin"
   ],
@@ -207,208 +207,12 @@
       }
     },
     {
-      "id": 7,
-      "title": "Downloads per Day",
-      "type": "timeseries",
-      "gridPos": {
-        "x": 0,
-        "y": 3,
-        "w": 12,
-        "h": 9
-      },
-      "description": "grafana.com downloads of all versions. After missed crawls the first bar contains the downloads of all missed days.",
-      "datasource": {
-        "type": "frser-sqlite-datasource",
-        "uid": "${datasource}"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "frser-sqlite-datasource",
-            "uid": "${datasource}"
-          },
-          "queryType": "time series",
-          "queryText": "WITH daily AS (\n    SELECT day, sum(downloads) AS downloads FROM grafana_daily GROUP BY day\n)\n, smoothed AS (\n    SELECT day, downloads, sum(downloads) OVER (ORDER BY day RANGE BETWEEN 518400 PRECEDING AND CURRENT ROW)\n        -- divide by calendar days instead of rows, as there can be missed crawls\n        * 1.0 / min(7, (day - min(day) OVER ()) / 86400 + 1) AS average\n    FROM daily WHERE downloads IS NOT NULL\n)\nSELECT day, downloads AS \"Downloads\", average AS \"7 day average\"\nFROM smoothed WHERE day >= $__from / 1000 AND day <= $__to / 1000 ORDER BY day",
-          "rawQueryText": "WITH daily AS (\n    SELECT day, sum(downloads) AS downloads FROM grafana_daily GROUP BY day\n)\n, smoothed AS (\n    SELECT day, downloads, sum(downloads) OVER (ORDER BY day RANGE BETWEEN 518400 PRECEDING AND CURRENT ROW)\n        -- divide by calendar days instead of rows, as there can be missed crawls\n        * 1.0 / min(7, (day - min(day) OVER ()) / 86400 + 1) AS average\n    FROM daily WHERE downloads IS NOT NULL\n)\nSELECT day, downloads AS \"Downloads\", average AS \"7 day average\"\nFROM smoothed WHERE day >= $__from / 1000 AND day <= $__to / 1000 ORDER BY day",
-          "timeColumns": [
-            "day"
-          ]
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "locale",
-          "min": 0,
-          "color": {
-            "mode": "palette-classic"
-          },
-          "custom": {
-            "drawStyle": "bars",
-            "lineWidth": 0,
-            "fillOpacity": 85,
-            "showPoints": "never",
-            "barAlignment": 0,
-            "barWidthFactor": 0.7,
-            "spanNulls": false,
-            "stacking": {
-              "mode": "none",
-              "group": "A"
-            }
-          }
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Downloads"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "#3987e5"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "7 day average"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "#d95926"
-                }
-              },
-              {
-                "id": "custom.drawStyle",
-                "value": "line"
-              },
-              {
-                "id": "custom.lineWidth",
-                "value": 2
-              },
-              {
-                "id": "custom.fillOpacity",
-                "value": 0
-              },
-              {
-                "id": "decimals",
-                "value": 0
-              }
-            ]
-          }
-        ]
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true,
-          "calcs": []
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "none"
-        }
-      }
-    },
-    {
-      "id": 9,
-      "title": "Downloads per Day by Version",
-      "type": "timeseries",
-      "gridPos": {
-        "x": 12,
-        "y": 3,
-        "w": 12,
-        "h": 9
-      },
-      "description": "The five most downloaded versions of the selected range; everything else is summed up as Other.",
-      "datasource": {
-        "type": "frser-sqlite-datasource",
-        "uid": "${datasource}"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "frser-sqlite-datasource",
-            "uid": "${datasource}"
-          },
-          "queryType": "time series",
-          "queryText": "WITH ranked AS (\n    SELECT version, sum(downloads) AS downloads\n    , ROW_NUMBER() OVER (ORDER BY sum(downloads) DESC, version DESC) AS position\n    FROM grafana_daily WHERE day >= $__from / 1000 AND day <= $__to / 1000 GROUP BY version\n)\n, labels AS (\n    SELECT version, CASE WHEN position <= 5 THEN version ELSE 'Other' END AS label FROM ranked\n)\nSELECT day, label AS version, sum(downloads) AS downloads\nFROM grafana_daily JOIN labels USING (version)\nWHERE day >= $__from / 1000 AND day <= $__to / 1000 AND downloads IS NOT NULL\nGROUP BY day, label ORDER BY day, label",
-          "rawQueryText": "WITH ranked AS (\n    SELECT version, sum(downloads) AS downloads\n    , ROW_NUMBER() OVER (ORDER BY sum(downloads) DESC, version DESC) AS position\n    FROM grafana_daily WHERE day >= $__from / 1000 AND day <= $__to / 1000 GROUP BY version\n)\n, labels AS (\n    SELECT version, CASE WHEN position <= 5 THEN version ELSE 'Other' END AS label FROM ranked\n)\nSELECT day, label AS version, sum(downloads) AS downloads\nFROM grafana_daily JOIN labels USING (version)\nWHERE day >= $__from / 1000 AND day <= $__to / 1000 AND downloads IS NOT NULL\nGROUP BY day, label ORDER BY day, label",
-          "timeColumns": [
-            "day"
-          ]
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "locale",
-          "min": 0,
-          "color": {
-            "mode": "palette-classic"
-          },
-          "custom": {
-            "drawStyle": "bars",
-            "lineWidth": 0,
-            "fillOpacity": 85,
-            "showPoints": "never",
-            "barAlignment": 0,
-            "barWidthFactor": 0.7,
-            "spanNulls": false,
-            "stacking": {
-              "mode": "normal",
-              "group": "A"
-            }
-          },
-          "displayName": "${__field.labels.version}"
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Other"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "#898781"
-                }
-              }
-            ]
-          }
-        ]
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true,
-          "calcs": []
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "none"
-        }
-      }
-    },
-    {
       "id": 11,
       "title": "Release Performance",
       "type": "table",
       "gridPos": {
         "x": 0,
-        "y": 12,
+        "y": 3,
         "w": 14,
         "h": 10
       },
@@ -465,7 +269,7 @@
       "type": "barchart",
       "gridPos": {
         "x": 14,
-        "y": 12,
+        "y": 3,
         "w": 10,
         "h": 10
       },
@@ -531,7 +335,7 @@
       "type": "row",
       "gridPos": {
         "x": 0,
-        "y": 22,
+        "y": 13,
         "w": 24,
         "h": 1
       },
@@ -544,7 +348,7 @@
       "type": "timeseries",
       "gridPos": {
         "x": 0,
-        "y": 23,
+        "y": 14,
         "w": 16,
         "h": 9
       },
@@ -612,7 +416,7 @@
       "type": "barchart",
       "gridPos": {
         "x": 16,
-        "y": 23,
+        "y": 14,
         "w": 8,
         "h": 9
       },
@@ -702,7 +506,7 @@
       "type": "row",
       "gridPos": {
         "x": 0,
-        "y": 32,
+        "y": 23,
         "w": 24,
         "h": 1
       },
@@ -710,110 +514,13 @@
       "panels": []
     },
     {
-      "id": 14,
-      "title": "Repository Views per Day",
-      "type": "timeseries",
-      "gridPos": {
-        "x": 0,
-        "y": 33,
-        "w": 12,
-        "h": 9
-      },
-      "description": "Page views of the GitHub repository. The latest day can still grow.",
-      "datasource": {
-        "type": "frser-sqlite-datasource",
-        "uid": "${datasource}"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "frser-sqlite-datasource",
-            "uid": "${datasource}"
-          },
-          "queryType": "time series",
-          "queryText": "SELECT timestamp / 86400 * 86400 AS day, sum(count) AS \"Views\", sum(uniques) AS \"Unique visitors\"\nFROM github_traffic_views\nWHERE timestamp >= $__from / 1000 AND timestamp <= $__to / 1000\nGROUP BY 1 ORDER BY 1",
-          "rawQueryText": "SELECT timestamp / 86400 * 86400 AS day, sum(count) AS \"Views\", sum(uniques) AS \"Unique visitors\"\nFROM github_traffic_views\nWHERE timestamp >= $__from / 1000 AND timestamp <= $__to / 1000\nGROUP BY 1 ORDER BY 1",
-          "timeColumns": [
-            "day"
-          ]
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "locale",
-          "min": 0,
-          "color": {
-            "mode": "palette-classic"
-          },
-          "custom": {
-            "drawStyle": "line",
-            "lineWidth": 2,
-            "fillOpacity": 0,
-            "showPoints": "never",
-            "barAlignment": 0,
-            "barWidthFactor": 0.7,
-            "spanNulls": false,
-            "stacking": {
-              "mode": "none",
-              "group": "A"
-            }
-          }
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Views"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "#3987e5"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Unique visitors"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "#199e70"
-                }
-              }
-            ]
-          }
-        ]
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true,
-          "calcs": []
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "none"
-        }
-      }
-    },
-    {
       "id": 22,
       "title": "Downloads by GitHub Release",
       "type": "table",
       "gridPos": {
-        "x": 12,
-        "y": 33,
-        "w": 12,
+        "x": 0,
+        "y": 24,
+        "w": 24,
         "h": 9
       },
       "description": "Downloads of the zip files of each GitHub release, in the selected range and in total.",
