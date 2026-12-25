@@ -82,15 +82,23 @@ $(build_raspberry_prefixed_commands): build-raspberry-%:
 ssh:
 	ssh $(HOST_USER)@$(HOST_IP)
 
+# stop after about 30 seconds without an answer from the host instead of waiting for minutes
+ssh_options = -o ConnectTimeout=30 -o ServerAliveInterval=10 -o ServerAliveCountMax=3
+files_to_deploy = $(addsuffix _linux_arm5,$(addprefix build/,$(commands_to_build))) Makefile .env
+
+# Everything uses a single connection, as every additional login can fail.
+# The files are unpacked to the folder .deploy first, so that an interrupted copy does not break the installation.
 #: Build for the raspberry and copy executables, Makefile and .env to the host (tokens/DB are not copied), then update its database
 deploy: build-raspberry
-	ssh $(HOST_USER)@$(HOST_IP) mkdir -p $(HOST_DIR)/build
-	for c in $(commands_to_build); do \
-		scp build/$${c}_linux_arm5 $(HOST_USER)@$(HOST_IP):$(HOST_DIR)/build/$$c || exit 1; \
-	done
-	scp Makefile .env $(HOST_USER)@$(HOST_IP):$(HOST_DIR)/
-	ssh $(HOST_USER)@$(HOST_IP) 'cd $(HOST_DIR) && ./build/migrate_database'
+	tar -czf - $(files_to_deploy) | ssh $(ssh_options) $(HOST_USER)@$(HOST_IP) 'set -e; \
+		mkdir -p $(HOST_DIR)/build $(HOST_DIR)/.deploy; \
+		cd $(HOST_DIR); \
+		tar -xzf - -C .deploy; \
+		for c in $(commands_to_build); do mv -f .deploy/build/$${c}_linux_arm5 build/$$c; done; \
+		mv -f .deploy/Makefile .deploy/.env .; \
+		echo "copied all files"; \
+		./build/migrate_database'
 
 #: Run the initial installation (database and cron jobs) on the host
 deploy-install:
-	ssh $(HOST_USER)@$(HOST_IP) 'cd $(HOST_DIR) && make install-configure'
+	ssh $(ssh_options) $(HOST_USER)@$(HOST_IP) 'cd $(HOST_DIR) && make install-configure'

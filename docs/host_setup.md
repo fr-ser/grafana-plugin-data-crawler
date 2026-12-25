@@ -19,6 +19,7 @@ The commands and their configuration are described in the [README](../README.md)
    It builds the executables for the Raspberry Pi Zero and copies them (renamed without the `_linux_arm5` suffix,
    as the cron jobs expect), the `Makefile` and `.env` to `~/$(HOST_DIR)` on the device.
    Afterwards it creates or updates the database on the device with `migrate_database`.
+   The installed files are only replaced after all of them have arrived, so if the connection is lost, just run it again.
    Without `make`, do the same manually: run `make build`, copy the `build/*_linux_arm5` files to a `build/` folder
    on the device and rename them, and copy the `Makefile` and `.env` next to it.
 2. Copy the token files (`.github_token`, `.dropbox_token`) next to the `build/` folder on the device.
