@@ -50,8 +50,8 @@
       "gridPos": {
         "x": 0,
         "y": 0,
-        "w": 4,
-        "h": 4
+        "w": 8,
+        "h": 3
       },
       "description": "All plugin downloads reported by grafana.com, over all versions, as of the latest crawl.",
       "datasource": {
@@ -102,10 +102,10 @@
       "title": "Downloads in Range",
       "type": "stat",
       "gridPos": {
-        "x": 4,
+        "x": 8,
         "y": 0,
-        "w": 4,
-        "h": 4
+        "w": 8,
+        "h": 3
       },
       "description": "New grafana.com downloads within the selected time range.",
       "datasource": {
@@ -156,10 +156,10 @@
       "title": "Change vs Previous",
       "type": "stat",
       "gridPos": {
-        "x": 8,
+        "x": 16,
         "y": 0,
-        "w": 4,
-        "h": 4
+        "w": 8,
+        "h": 3
       },
       "description": "Downloads in the selected range compared with the equally long period before it. n/a when the data does not reach back far enough.",
       "datasource": {
@@ -207,177 +207,13 @@
       }
     },
     {
-      "id": 4,
-      "title": "Newest Version",
-      "type": "stat",
-      "gridPos": {
-        "x": 12,
-        "y": 0,
-        "w": 4,
-        "h": 4
-      },
-      "description": "The newest version and its share of the grafana.com downloads in the selected range.",
-      "datasource": {
-        "type": "frser-sqlite-datasource",
-        "uid": "${datasource}"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "frser-sqlite-datasource",
-            "uid": "${datasource}"
-          },
-          "queryType": "table",
-          "queryText": "WITH version_order AS (\n    -- numeric sort key, so that 3.10.0 is newer than 3.9.0\n    SELECT version, CASE WHEN json_valid(arr) THEN\n        coalesce(json_extract(arr, '$[0]'), 0) * 1000000\n        + coalesce(json_extract(arr, '$[1]'), 0) * 1000\n        + coalesce(json_extract(arr, '$[2]'), 0)\n    ELSE 0 END AS sort_key\n    FROM (SELECT DISTINCT version, '[' || replace(version, '.', ',') || ']' AS arr FROM grafana_daily)\n)\n, newest AS (\n    SELECT version FROM version_order ORDER BY sort_key DESC LIMIT 1\n)\nSELECT (SELECT version FROM newest) AS version\n, 1.0 * sum(CASE WHEN version = (SELECT version FROM newest) THEN downloads END) / nullif(sum(downloads), 0) AS \"share of downloads\"\nFROM grafana_daily WHERE day >= $__from / 1000 AND day <= $__to / 1000",
-          "rawQueryText": "WITH version_order AS (\n    -- numeric sort key, so that 3.10.0 is newer than 3.9.0\n    SELECT version, CASE WHEN json_valid(arr) THEN\n        coalesce(json_extract(arr, '$[0]'), 0) * 1000000\n        + coalesce(json_extract(arr, '$[1]'), 0) * 1000\n        + coalesce(json_extract(arr, '$[2]'), 0)\n    ELSE 0 END AS sort_key\n    FROM (SELECT DISTINCT version, '[' || replace(version, '.', ',') || ']' AS arr FROM grafana_daily)\n)\n, newest AS (\n    SELECT version FROM version_order ORDER BY sort_key DESC LIMIT 1\n)\nSELECT (SELECT version FROM newest) AS version\n, 1.0 * sum(CASE WHEN version = (SELECT version FROM newest) THEN downloads END) / nullif(sum(downloads), 0) AS \"share of downloads\"\nFROM grafana_daily WHERE day >= $__from / 1000 AND day <= $__to / 1000",
-          "timeColumns": []
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "percentunit",
-          "color": {
-            "mode": "fixed",
-            "fixedColor": "text"
-          },
-          "noValue": "n/a",
-          "decimals": 0
-        },
-        "overrides": []
-      },
-      "options": {
-        "colorMode": "none",
-        "graphMode": "none",
-        "justifyMode": "auto",
-        "orientation": "auto",
-        "textMode": "auto",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "/.*/",
-          "values": false
-        }
-      }
-    },
-    {
-      "id": 5,
-      "title": "GitHub Downloads",
-      "type": "stat",
-      "gridPos": {
-        "x": 16,
-        "y": 0,
-        "w": 4,
-        "h": 4
-      },
-      "description": "New downloads of the release zip files on GitHub within the selected time range.",
-      "datasource": {
-        "type": "frser-sqlite-datasource",
-        "uid": "${datasource}"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "frser-sqlite-datasource",
-            "uid": "${datasource}"
-          },
-          "queryType": "table",
-          "queryText": "SELECT sum(downloads) AS downloads FROM github_releases_daily WHERE day >= $__from / 1000 AND day <= $__to / 1000",
-          "rawQueryText": "SELECT sum(downloads) AS downloads FROM github_releases_daily WHERE day >= $__from / 1000 AND day <= $__to / 1000",
-          "timeColumns": []
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "locale",
-          "color": {
-            "mode": "fixed",
-            "fixedColor": "text"
-          },
-          "noValue": "n/a"
-        },
-        "overrides": []
-      },
-      "options": {
-        "colorMode": "none",
-        "graphMode": "none",
-        "justifyMode": "auto",
-        "orientation": "auto",
-        "textMode": "auto",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        }
-      }
-    },
-    {
-      "id": 6,
-      "title": "GitHub Visitors per Day",
-      "type": "stat",
-      "gridPos": {
-        "x": 20,
-        "y": 0,
-        "w": 4,
-        "h": 4
-      },
-      "description": "Average daily unique visitors of the repository. Daily uniques cannot be summed, as the same person can visit on several days.",
-      "datasource": {
-        "type": "frser-sqlite-datasource",
-        "uid": "${datasource}"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "frser-sqlite-datasource",
-            "uid": "${datasource}"
-          },
-          "queryType": "table",
-          "queryText": "SELECT avg(uniques) AS visitors FROM github_traffic_views WHERE timestamp >= $__from / 1000 AND timestamp <= $__to / 1000",
-          "rawQueryText": "SELECT avg(uniques) AS visitors FROM github_traffic_views WHERE timestamp >= $__from / 1000 AND timestamp <= $__to / 1000",
-          "timeColumns": []
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "locale",
-          "color": {
-            "mode": "fixed",
-            "fixedColor": "text"
-          },
-          "noValue": "n/a",
-          "decimals": 1
-        },
-        "overrides": []
-      },
-      "options": {
-        "colorMode": "none",
-        "graphMode": "none",
-        "justifyMode": "auto",
-        "orientation": "auto",
-        "textMode": "auto",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        }
-      }
-    },
-    {
       "id": 7,
       "title": "Downloads per Day",
       "type": "timeseries",
       "gridPos": {
         "x": 0,
-        "y": 4,
-        "w": 16,
+        "y": 3,
+        "w": 12,
         "h": 9
       },
       "description": "grafana.com downloads of all versions. After missed crawls the first bar contains the downloads of all missed days.",
@@ -484,79 +320,13 @@
       }
     },
     {
-      "id": 8,
-      "title": "Average Downloads by Weekday",
-      "type": "barchart",
-      "gridPos": {
-        "x": 16,
-        "y": 4,
-        "w": 8,
-        "h": 9
-      },
-      "description": "grafana.com downloads in the selected range. Days after a missed crawl are left out.",
-      "datasource": {
-        "type": "frser-sqlite-datasource",
-        "uid": "${datasource}"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "frser-sqlite-datasource",
-            "uid": "${datasource}"
-          },
-          "queryType": "table",
-          "queryText": "WITH daily AS (\n    SELECT day, sum(downloads) AS downloads, day - lag(day) OVER (ORDER BY day) AS gap\n    FROM grafana_daily GROUP BY day\n)\nSELECT CASE strftime('%w', day, 'unixepoch')\n    WHEN '1' THEN 'Mon' WHEN '2' THEN 'Tue' WHEN '3' THEN 'Wed' WHEN '4' THEN 'Thu'\n    WHEN '5' THEN 'Fri' WHEN '6' THEN 'Sat' ELSE 'Sun' END AS weekday\n, avg(downloads) AS downloads\nFROM daily\nWHERE day >= $__from / 1000 AND day <= $__to / 1000 AND gap = 86400 -- a longer gap mixes several weekdays\nGROUP BY 1 ORDER BY (strftime('%w', day, 'unixepoch') + 6) % 7",
-          "rawQueryText": "WITH daily AS (\n    SELECT day, sum(downloads) AS downloads, day - lag(day) OVER (ORDER BY day) AS gap\n    FROM grafana_daily GROUP BY day\n)\nSELECT CASE strftime('%w', day, 'unixepoch')\n    WHEN '1' THEN 'Mon' WHEN '2' THEN 'Tue' WHEN '3' THEN 'Wed' WHEN '4' THEN 'Thu'\n    WHEN '5' THEN 'Fri' WHEN '6' THEN 'Sat' ELSE 'Sun' END AS weekday\n, avg(downloads) AS downloads\nFROM daily\nWHERE day >= $__from / 1000 AND day <= $__to / 1000 AND gap = 86400 -- a longer gap mixes several weekdays\nGROUP BY 1 ORDER BY (strftime('%w', day, 'unixepoch') + 6) % 7",
-          "timeColumns": []
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "locale",
-          "decimals": 0,
-          "min": 0,
-          "color": {
-            "mode": "fixed",
-            "fixedColor": "#3987e5"
-          },
-          "custom": {
-            "fillOpacity": 85,
-            "lineWidth": 0,
-            "axisGridShow": true
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "xField": "weekday",
-        "orientation": "vertical",
-        "showValue": "auto",
-        "barWidth": 0.7,
-        "barRadius": 0.1,
-        "stacking": "none",
-        "legend": {
-          "showLegend": false,
-          "displayMode": "list",
-          "placement": "bottom",
-          "calcs": []
-        },
-        "tooltip": {
-          "mode": "single",
-          "sort": "none"
-        },
-        "xTickLabelRotation": 0,
-        "xTickLabelSpacing": 0
-      }
-    },
-    {
       "id": 9,
       "title": "Downloads per Day by Version",
       "type": "timeseries",
       "gridPos": {
-        "x": 0,
-        "y": 13,
-        "w": 16,
+        "x": 12,
+        "y": 3,
+        "w": 12,
         "h": 9
       },
       "description": "The five most downloaded versions of the selected range; everything else is summed up as Other.",
@@ -633,78 +403,12 @@
       }
     },
     {
-      "id": 10,
-      "title": "Top Versions in Range",
-      "type": "barchart",
-      "gridPos": {
-        "x": 16,
-        "y": 13,
-        "w": 8,
-        "h": 9
-      },
-      "description": "New grafana.com downloads per version within the selected time range.",
-      "datasource": {
-        "type": "frser-sqlite-datasource",
-        "uid": "${datasource}"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "frser-sqlite-datasource",
-            "uid": "${datasource}"
-          },
-          "queryType": "table",
-          "queryText": "WITH ranked AS (\n    SELECT version, sum(downloads) AS downloads\n    , ROW_NUMBER() OVER (ORDER BY sum(downloads) DESC, version DESC) AS position\n    FROM grafana_daily WHERE day >= $__from / 1000 AND day <= $__to / 1000 GROUP BY version\n)\nSELECT version, downloads FROM ranked WHERE downloads > 0 AND position <= 10 ORDER BY position",
-          "rawQueryText": "WITH ranked AS (\n    SELECT version, sum(downloads) AS downloads\n    , ROW_NUMBER() OVER (ORDER BY sum(downloads) DESC, version DESC) AS position\n    FROM grafana_daily WHERE day >= $__from / 1000 AND day <= $__to / 1000 GROUP BY version\n)\nSELECT version, downloads FROM ranked WHERE downloads > 0 AND position <= 10 ORDER BY position",
-          "timeColumns": []
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "locale",
-          "decimals": 0,
-          "min": 0,
-          "color": {
-            "mode": "fixed",
-            "fixedColor": "#3987e5"
-          },
-          "custom": {
-            "fillOpacity": 85,
-            "lineWidth": 0,
-            "axisGridShow": false
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "xField": "version",
-        "orientation": "horizontal",
-        "showValue": "always",
-        "barWidth": 0.7,
-        "barRadius": 0.1,
-        "stacking": "none",
-        "legend": {
-          "showLegend": false,
-          "displayMode": "list",
-          "placement": "bottom",
-          "calcs": []
-        },
-        "tooltip": {
-          "mode": "single",
-          "sort": "none"
-        },
-        "xTickLabelRotation": 0,
-        "xTickLabelSpacing": 0
-      }
-    },
-    {
       "id": 11,
       "title": "Release Performance",
       "type": "table",
       "gridPos": {
         "x": 0,
-        "y": 22,
+        "y": 12,
         "w": 14,
         "h": 10
       },
@@ -761,7 +465,7 @@
       "type": "barchart",
       "gridPos": {
         "x": 14,
-        "y": 22,
+        "y": 12,
         "w": 10,
         "h": 10
       },
@@ -827,7 +531,7 @@
       "type": "row",
       "gridPos": {
         "x": 0,
-        "y": 32,
+        "y": 22,
         "w": 24,
         "h": 1
       },
@@ -835,16 +539,16 @@
       "panels": []
     },
     {
-      "id": 19,
-      "title": "Installs by Grafana Version",
+      "id": 21,
+      "title": "Share by Major Grafana Version",
       "type": "timeseries",
       "gridPos": {
         "x": 0,
-        "y": 33,
+        "y": 23,
         "w": 16,
         "h": 9
       },
-      "description": "The numbers of the chart in the grafana.com account. grafana.com counts the active installs several times a day (mostly three times) and adds up the results, so they are about three times the real installs and jump on days with more or fewer counts.",
+      "description": "Share of the installs per day. grafana.com changed over time which minor versions it lists separately, so the major versions are better for long time ranges.",
       "datasource": {
         "type": "frser-sqlite-datasource",
         "uid": "${datasource}"
@@ -857,8 +561,8 @@
             "uid": "${datasource}"
           },
           "queryType": "time series",
-          "queryText": "-- the spaces are not visible but sort the versions by age\nSELECT day, CASE WHEN grafana_version LIKE 'below%' THEN '  ' WHEN CAST(grafana_version AS INTEGER) < 10 THEN ' ' ELSE '' END\n|| CASE WHEN grafana_version LIKE 'below%' THEN replace(grafana_version, '-', ' ') ELSE replace(grafana_version, '-', '.') END AS version\n, installs\nFROM grafana_installs WHERE day >= $__from / 1000 AND day <= $__to / 1000\nORDER BY day, version",
-          "rawQueryText": "-- the spaces are not visible but sort the versions by age\nSELECT day, CASE WHEN grafana_version LIKE 'below%' THEN '  ' WHEN CAST(grafana_version AS INTEGER) < 10 THEN ' ' ELSE '' END\n|| CASE WHEN grafana_version LIKE 'below%' THEN replace(grafana_version, '-', ' ') ELSE replace(grafana_version, '-', '.') END AS version\n, installs\nFROM grafana_installs WHERE day >= $__from / 1000 AND day <= $__to / 1000\nORDER BY day, version",
+          "queryText": "-- the spaces are not visible but sort the versions by age\nSELECT day, CASE WHEN major < 8 THEN '  below 8' WHEN major < 10 THEN ' ' || major ELSE CAST(major AS TEXT) END AS version\n, sum(installs) * 1.0 / sum(sum(installs)) OVER (PARTITION BY day) AS share\nFROM (SELECT day, installs, max(CAST(grafana_version AS INTEGER), 7) AS major FROM grafana_installs)\nWHERE day >= $__from / 1000 AND day <= $__to / 1000\nGROUP BY day, major ORDER BY day, major",
+          "rawQueryText": "-- the spaces are not visible but sort the versions by age\nSELECT day, CASE WHEN major < 8 THEN '  below 8' WHEN major < 10 THEN ' ' || major ELSE CAST(major AS TEXT) END AS version\n, sum(installs) * 1.0 / sum(sum(installs)) OVER (PARTITION BY day) AS share\nFROM (SELECT day, installs, max(CAST(grafana_version AS INTEGER), 7) AS major FROM grafana_installs)\nWHERE day >= $__from / 1000 AND day <= $__to / 1000\nGROUP BY day, major ORDER BY day, major",
           "timeColumns": [
             "day"
           ]
@@ -866,19 +570,26 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "locale",
+          "unit": "percentunit",
           "min": 0,
           "color": {
             "mode": "palette-classic"
           },
           "custom": {
-            "drawStyle": "line",
-            "lineWidth": 1,
-            "fillOpacity": 0,
+            "drawStyle": "bars",
+            "lineWidth": 0,
+            "fillOpacity": 85,
             "showPoints": "never",
-            "spanNulls": false
+            "barAlignment": 0,
+            "barWidthFactor": 0.7,
+            "spanNulls": false,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
           },
-          "displayName": "${__field.labels.version}"
+          "displayName": "${__field.labels.version}",
+          "max": 1
         },
         "overrides": []
       },
@@ -891,7 +602,7 @@
         },
         "tooltip": {
           "mode": "multi",
-          "sort": "desc"
+          "sort": "none"
         }
       }
     },
@@ -901,7 +612,7 @@
       "type": "barchart",
       "gridPos": {
         "x": 16,
-        "y": 33,
+        "y": 23,
         "w": 8,
         "h": 9
       },
@@ -986,80 +697,12 @@
       }
     },
     {
-      "id": 21,
-      "title": "Share by Major Grafana Version",
-      "type": "timeseries",
-      "gridPos": {
-        "x": 0,
-        "y": 42,
-        "w": 24,
-        "h": 9
-      },
-      "description": "Share of the installs per day. grafana.com changed over time which minor versions it lists separately, so the major versions are better for long time ranges.",
-      "datasource": {
-        "type": "frser-sqlite-datasource",
-        "uid": "${datasource}"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "frser-sqlite-datasource",
-            "uid": "${datasource}"
-          },
-          "queryType": "time series",
-          "queryText": "-- the spaces are not visible but sort the versions by age\nSELECT day, CASE WHEN major < 8 THEN '  below 8' WHEN major < 10 THEN ' ' || major ELSE CAST(major AS TEXT) END AS version\n, sum(installs) * 1.0 / sum(sum(installs)) OVER (PARTITION BY day) AS share\nFROM (SELECT day, installs, max(CAST(grafana_version AS INTEGER), 7) AS major FROM grafana_installs)\nWHERE day >= $__from / 1000 AND day <= $__to / 1000\nGROUP BY day, major ORDER BY day, major",
-          "rawQueryText": "-- the spaces are not visible but sort the versions by age\nSELECT day, CASE WHEN major < 8 THEN '  below 8' WHEN major < 10 THEN ' ' || major ELSE CAST(major AS TEXT) END AS version\n, sum(installs) * 1.0 / sum(sum(installs)) OVER (PARTITION BY day) AS share\nFROM (SELECT day, installs, max(CAST(grafana_version AS INTEGER), 7) AS major FROM grafana_installs)\nWHERE day >= $__from / 1000 AND day <= $__to / 1000\nGROUP BY day, major ORDER BY day, major",
-          "timeColumns": [
-            "day"
-          ]
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "percentunit",
-          "min": 0,
-          "color": {
-            "mode": "palette-classic"
-          },
-          "custom": {
-            "drawStyle": "bars",
-            "lineWidth": 0,
-            "fillOpacity": 85,
-            "showPoints": "never",
-            "barAlignment": 0,
-            "barWidthFactor": 0.7,
-            "spanNulls": false,
-            "stacking": {
-              "mode": "normal",
-              "group": "A"
-            }
-          },
-          "displayName": "${__field.labels.version}",
-          "max": 1
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true,
-          "calcs": []
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "none"
-        }
-      }
-    },
-    {
       "id": 13,
       "title": "GitHub",
       "type": "row",
       "gridPos": {
         "x": 0,
-        "y": 51,
+        "y": 32,
         "w": 24,
         "h": 1
       },
@@ -1072,7 +715,7 @@
       "type": "timeseries",
       "gridPos": {
         "x": 0,
-        "y": 52,
+        "y": 33,
         "w": 12,
         "h": 9
       },
@@ -1164,80 +807,13 @@
       }
     },
     {
-      "id": 15,
-      "title": "Release Downloads per Day",
-      "type": "timeseries",
-      "gridPos": {
-        "x": 12,
-        "y": 52,
-        "w": 12,
-        "h": 9
-      },
-      "description": "Downloads of the release zip files on GitHub.",
-      "datasource": {
-        "type": "frser-sqlite-datasource",
-        "uid": "${datasource}"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "frser-sqlite-datasource",
-            "uid": "${datasource}"
-          },
-          "queryType": "time series",
-          "queryText": "SELECT day, sum(downloads) AS \"Downloads\"\nFROM github_releases_daily WHERE day >= $__from / 1000 AND day <= $__to / 1000 AND downloads IS NOT NULL\nGROUP BY day ORDER BY day",
-          "rawQueryText": "SELECT day, sum(downloads) AS \"Downloads\"\nFROM github_releases_daily WHERE day >= $__from / 1000 AND day <= $__to / 1000 AND downloads IS NOT NULL\nGROUP BY day ORDER BY day",
-          "timeColumns": [
-            "day"
-          ]
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "locale",
-          "min": 0,
-          "color": {
-            "mode": "fixed",
-            "fixedColor": "#3987e5"
-          },
-          "custom": {
-            "drawStyle": "bars",
-            "lineWidth": 0,
-            "fillOpacity": 85,
-            "showPoints": "never",
-            "barAlignment": 0,
-            "barWidthFactor": 0.7,
-            "spanNulls": false,
-            "stacking": {
-              "mode": "none",
-              "group": "A"
-            }
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": false,
-          "calcs": []
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "none"
-        }
-      }
-    },
-    {
       "id": 22,
       "title": "Downloads by GitHub Release",
       "type": "table",
       "gridPos": {
-        "x": 0,
-        "y": 61,
-        "w": 24,
+        "x": 12,
+        "y": 33,
+        "w": 12,
         "h": 9
       },
       "description": "Downloads of the zip files of each GitHub release, in the selected range and in total.",
