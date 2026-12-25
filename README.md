@@ -112,8 +112,8 @@ needs to be set when the commands run from the folder that contains the database
 Logs are written to stderr and to the log file. When a command starts and its log file is bigger than
 `LOG_MAX_SIZE_BYTES`, the file is moved to `<log file>.backup` (replacing an older backup).
 
-The `.env` file is only read by `make`: its values are exported for the `make run-*` and `make migrate-db`
-targets. The built executables do not read it.
+The `make run-*` and `make migrate-db` targets use the `LOG_LEVEL` `debug` unless it is set, e.g. with
+`LOG_LEVEL=info make run-load-github`.
 
 ### Tokens
 
