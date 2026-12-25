@@ -1,0 +1,183 @@
+{
+  "title": "Plugin over Time",
+  "uid": "plugin-over-time",
+  "description": "Downloads and Grafana versions of the frser-sqlite-datasource plugin in the past 12 months",
+  "tags": [
+    "sqlite-plugin"
+  ],
+  "schemaVersion": 36,
+  "version": 1,
+  "id": null,
+  "editable": true,
+  "graphTooltip": 1,
+  "timezone": "utc",
+  "refresh": "",
+  "time": {
+    "from": "now-11M/M",
+    "to": "now/M"
+  },
+  "timepicker": {
+    "hidden": true
+  },
+  "annotations": {
+    "list": []
+  },
+  "links": [],
+  "templating": {
+    "list": [
+      {
+        "name": "datasource",
+        "label": "Data source",
+        "type": "datasource",
+        "query": "frser-sqlite-datasource",
+        "regex": "",
+        "current": {
+          "selected": true,
+          "text": "PluginDB",
+          "value": "PluginDB"
+        },
+        "hide": 0,
+        "includeAll": false,
+        "multi": false,
+        "options": [],
+        "refresh": 1
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Downloads per Month",
+      "type": "barchart",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 10
+      },
+      "description": "grafana.com downloads in each of the past 12 months, including the current one, which is incomplete.",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "${datasource}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "${datasource}"
+          },
+          "queryType": "table",
+          "queryText": "SELECT strftime('%Y-%m', day, 'unixepoch') AS month, sum(downloads) AS downloads\nFROM grafana_daily WHERE downloads IS NOT NULL AND day >= $__from / 1000 AND day <= $__to / 1000\nGROUP BY 1 ORDER BY 1",
+          "rawQueryText": "SELECT strftime('%Y-%m', day, 'unixepoch') AS month, sum(downloads) AS downloads\nFROM grafana_daily WHERE downloads IS NOT NULL AND day >= $__from / 1000 AND day <= $__to / 1000\nGROUP BY 1 ORDER BY 1",
+          "timeColumns": []
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "decimals": 0,
+          "min": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#3987e5"
+          },
+          "custom": {
+            "fillOpacity": 85,
+            "lineWidth": 0,
+            "axisGridShow": true
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "xField": "month",
+        "orientation": "vertical",
+        "showValue": "auto",
+        "barWidth": 0.7,
+        "barRadius": 0.1,
+        "stacking": "none",
+        "legend": {
+          "showLegend": false,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        },
+        "xTickLabelRotation": 0,
+        "xTickLabelSpacing": 60
+      }
+    },
+    {
+      "id": 2,
+      "title": "Installs by Major Grafana Version",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 10
+      },
+      "description": "Share of the active installs of the plugin in each of the past 12 months, including the current one.",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "${datasource}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "${datasource}"
+          },
+          "queryType": "time series",
+          "queryText": "-- the spaces are not visible but sort the versions by age\nSELECT month, CASE WHEN major < 8 THEN '  below 8' WHEN major < 10 THEN ' ' || major ELSE CAST(major AS TEXT) END AS version\n, sum(installs) * 1.0 / sum(sum(installs)) OVER (PARTITION BY month) AS share\nFROM (\n    SELECT CAST(strftime('%s', day, 'unixepoch', 'start of month') AS INTEGER) AS month\n    , installs, max(CAST(grafana_version AS INTEGER), 7) AS major\n    FROM grafana_installs WHERE day >= $__from / 1000 AND day <= $__to / 1000\n)\nGROUP BY month, major ORDER BY month, major",
+          "rawQueryText": "-- the spaces are not visible but sort the versions by age\nSELECT month, CASE WHEN major < 8 THEN '  below 8' WHEN major < 10 THEN ' ' || major ELSE CAST(major AS TEXT) END AS version\n, sum(installs) * 1.0 / sum(sum(installs)) OVER (PARTITION BY month) AS share\nFROM (\n    SELECT CAST(strftime('%s', day, 'unixepoch', 'start of month') AS INTEGER) AS month\n    , installs, max(CAST(grafana_version AS INTEGER), 7) AS major\n    FROM grafana_installs WHERE day >= $__from / 1000 AND day <= $__to / 1000\n)\nGROUP BY month, major ORDER BY month, major",
+          "timeColumns": [
+            "month"
+          ]
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "bars",
+            "lineWidth": 0,
+            "fillOpacity": 85,
+            "showPoints": "never",
+            "barAlignment": 1,
+            "barWidthFactor": 0.7,
+            "spanNulls": false,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
+          },
+          "displayName": "${__field.labels.version}",
+          "max": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    }
+  ]
+}

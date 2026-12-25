@@ -266,161 +266,14 @@
       }
     },
     {
-      "id": 12,
-      "title": "Downloads per Month",
+      "id": 20,
+      "title": "Latest Share by Grafana Version",
       "type": "barchart",
       "gridPos": {
         "x": 14,
         "y": 3,
         "w": 10,
         "h": 10
-      },
-      "description": "grafana.com downloads in each of the past 12 months, including the current one, which is incomplete.",
-      "datasource": {
-        "type": "frser-sqlite-datasource",
-        "uid": "${datasource}"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "frser-sqlite-datasource",
-            "uid": "${datasource}"
-          },
-          "queryType": "table",
-          "queryText": "SELECT strftime('%Y-%m', day, 'unixepoch') AS month, sum(downloads) AS downloads\nFROM grafana_daily WHERE downloads IS NOT NULL\nAND day >= CAST(strftime('%s', $__to / 1000, 'unixepoch', 'start of month', '-11 months') AS INTEGER)\nGROUP BY 1 ORDER BY 1",
-          "rawQueryText": "SELECT strftime('%Y-%m', day, 'unixepoch') AS month, sum(downloads) AS downloads\nFROM grafana_daily WHERE downloads IS NOT NULL\nAND day >= CAST(strftime('%s', $__to / 1000, 'unixepoch', 'start of month', '-11 months') AS INTEGER)\nGROUP BY 1 ORDER BY 1",
-          "timeColumns": []
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "locale",
-          "decimals": 0,
-          "min": 0,
-          "color": {
-            "mode": "fixed",
-            "fixedColor": "#3987e5"
-          },
-          "custom": {
-            "fillOpacity": 85,
-            "lineWidth": 0,
-            "axisGridShow": true
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "xField": "month",
-        "orientation": "vertical",
-        "showValue": "auto",
-        "barWidth": 0.7,
-        "barRadius": 0.1,
-        "stacking": "none",
-        "legend": {
-          "showLegend": false,
-          "displayMode": "list",
-          "placement": "bottom",
-          "calcs": []
-        },
-        "tooltip": {
-          "mode": "single",
-          "sort": "none"
-        },
-        "xTickLabelRotation": 0,
-        "xTickLabelSpacing": 60
-      }
-    },
-    {
-      "id": 18,
-      "title": "Grafana Versions",
-      "type": "row",
-      "gridPos": {
-        "x": 0,
-        "y": 13,
-        "w": 24,
-        "h": 1
-      },
-      "collapsed": false,
-      "panels": []
-    },
-    {
-      "id": 21,
-      "title": "Share by Major Grafana Version",
-      "type": "timeseries",
-      "gridPos": {
-        "x": 0,
-        "y": 14,
-        "w": 16,
-        "h": 9
-      },
-      "description": "Share of the installs per day in the past 30 days.",
-      "datasource": {
-        "type": "frser-sqlite-datasource",
-        "uid": "${datasource}"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "frser-sqlite-datasource",
-            "uid": "${datasource}"
-          },
-          "queryType": "time series",
-          "queryText": "-- the spaces are not visible but sort the versions by age\nSELECT day, CASE WHEN major < 8 THEN '  below 8' WHEN major < 10 THEN ' ' || major ELSE CAST(major AS TEXT) END AS version\n, sum(installs) * 1.0 / sum(sum(installs)) OVER (PARTITION BY day) AS share\nFROM (SELECT day, installs, max(CAST(grafana_version AS INTEGER), 7) AS major FROM grafana_installs)\nWHERE day >= $__from / 1000 AND day <= $__to / 1000\nGROUP BY day, major ORDER BY day, major",
-          "rawQueryText": "-- the spaces are not visible but sort the versions by age\nSELECT day, CASE WHEN major < 8 THEN '  below 8' WHEN major < 10 THEN ' ' || major ELSE CAST(major AS TEXT) END AS version\n, sum(installs) * 1.0 / sum(sum(installs)) OVER (PARTITION BY day) AS share\nFROM (SELECT day, installs, max(CAST(grafana_version AS INTEGER), 7) AS major FROM grafana_installs)\nWHERE day >= $__from / 1000 AND day <= $__to / 1000\nGROUP BY day, major ORDER BY day, major",
-          "timeColumns": [
-            "day"
-          ]
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "percentunit",
-          "min": 0,
-          "color": {
-            "mode": "palette-classic"
-          },
-          "custom": {
-            "drawStyle": "bars",
-            "lineWidth": 0,
-            "fillOpacity": 85,
-            "showPoints": "never",
-            "barAlignment": 0,
-            "barWidthFactor": 0.7,
-            "spanNulls": false,
-            "stacking": {
-              "mode": "normal",
-              "group": "A"
-            }
-          },
-          "displayName": "${__field.labels.version}",
-          "max": 1
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true,
-          "calcs": []
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "none"
-        }
-      }
-    },
-    {
-      "id": 20,
-      "title": "Latest Share by Grafana Version",
-      "type": "barchart",
-      "gridPos": {
-        "x": 16,
-        "y": 14,
-        "w": 8,
-        "h": 9
       },
       "description": "Share of the installs on the latest day.",
       "datasource": {
@@ -503,25 +356,12 @@
       }
     },
     {
-      "id": 13,
-      "title": "GitHub",
-      "type": "row",
-      "gridPos": {
-        "x": 0,
-        "y": 23,
-        "w": 24,
-        "h": 1
-      },
-      "collapsed": false,
-      "panels": []
-    },
-    {
       "id": 22,
       "title": "Downloads by GitHub Release",
       "type": "table",
       "gridPos": {
         "x": 0,
-        "y": 24,
+        "y": 13,
         "w": 24,
         "h": 9
       },
