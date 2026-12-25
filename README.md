@@ -15,7 +15,7 @@ The project consists of four independent commands (in `pkg/commands/`):
 
 | Command           | What it does                                                                                                                                                                                                        |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `load_grafana`    | Downloads the total downloads per plugin version from the [Grafana API](https://grafana.com/api/plugins/frser-sqlite-datasource/versions) and appends them to the `grafana` table.                                  |
+| `load_grafana`    | Downloads the total downloads per plugin version from the [Grafana API](https://grafana.com/api/plugins/frser-sqlite-datasource/versions) and appends them to the `grafana` table. Also loads the [installs by Grafana version](#installs-by-grafana-version) into `grafana_installs`, if there is a token. |
 | `load_github`     | Downloads data for the [grafana-sqlite-datasource](https://github.com/fr-ser/grafana-sqlite-datasource) repository: the daily page views of the last 14 days (`github_traffic_views`, updated in place per day) and the download counts of all release assets (`github_releases`, appended). |
 | `backup_database` | Checks the database for consistency (`PRAGMA quick_check`) and uploads it to Dropbox as `/backup/plugin.db`, replacing the previous backup.                                                                       |
 | `migrate_database` | Creates the database or updates it to the latest version (see [Migrations](#migrations)) and rebuilds the daily summaries.                                                                                       |
@@ -30,6 +30,7 @@ The tables are defined by the [migrations](#migrations):
 | Table                  | Columns                                                          | Notes                                    |
 | ---------------------- | ---------------------------------------------------------------- | ---------------------------------------- |
 | `grafana`              | `timestamp INTEGER, version TEXT, downloads INTEGER`             | one row per version and run              |
+| `grafana_installs`     | `day INTEGER, grafana_version TEXT, installs INTEGER`            | one row per day and version of Grafana, see [below](#installs-by-grafana-version) |
 | `github_traffic_views` | `timestamp INTEGER PRIMARY KEY, count INTEGER, uniques INTEGER`  | one row per day (timestamp of the day)   |
 | `github_releases`      | `timestamp INTEGER, tag TEXT, asset_name TEXT, downloads INTEGER` | one row per release asset and run        |
 | `grafana_daily`         | `day, version, total, downloads, last_crawl`                    | summary of `grafana`, one row per version and day |
@@ -45,6 +46,22 @@ is slow on a Raspberry Pi when every panel of a dashboard does it. The `*_daily`
 `load_grafana` and `load_github` rebuild them from the crawled data after each run, so they never have to be
 changed by hand. The details are described in `pkg/summary/summary.go`.
 
+### Installs by Grafana version
+
+The [plugin statistics](https://grafana.com/orgs/frser/plugin-stats/frser-sqlite-datasource) in the grafana.com account
+show which versions of Grafana the plugin is installed on. `load_grafana` loads this data from the API behind that page.
+The code is in `pkg/grafana/installs.go`.
+
+- The API is not documented, so it can change at any time. The run fails in this case, but only after the downloads were
+  stored.
+- The first run loads the whole history (since April 2025). Later runs load the days since the last stored one and the
+  7 days before it again. The current day (UTC) is incomplete and therefore skipped.
+- grafana.com counts the active installs several times a day (mostly three times) and adds up the results. The numbers are
+  therefore about three times the real installs, and jump on days with more or fewer counts. The shares of the versions are
+  not affected.
+- The versions are stored as grafana.com names them, e.g. `13-4`, `11` or `below-8`. Which minor versions are listed
+  separately has changed over time.
+
 ### Migrations
 
 Changes to the tables are numbered SQL files in `pkg/database/migrations/`, which are part of the built executables.
@@ -59,7 +76,7 @@ also do it when they start, so a forgotten migration does not stop the crawling.
   The copies are not deleted automatically.
 - Commands that are older than the database refuse to load data into it.
 
-To change the tables, add a file with the next number, e.g. `0004_add_country.sql`. Never change a migration that was
+To change the tables, add a file with the next number, e.g. `0005_add_country.sql`. Never change a migration that was
 already deployed, as it does not run again. The tests check the numbering and that all dashboard queries work
 with the latest tables.
 
@@ -88,6 +105,7 @@ needs to be set when the commands run from the folder that contains the database
 | `LOG_LEVEL`          | `info` (`debug`, `info`, `warn`, `error`)                        | all               |
 | `LOG_DESTINATION`    | `./load_grafana.log`, `./load_github.log`, `./backup.log` or `./migrate_database.log` | all               |
 | `LOG_MAX_SIZE_BYTES` | `5000000`                                                        | all               |
+| `GRAFANA_TOKEN`      | `./.grafana_token` (path to a file containing the token)         | `load_grafana`    |
 | `GITHUB_TOKEN`       | `./.github_token` (path to a file containing the token)          | `load_github`     |
 | `DROPBOX_TOKEN`      | `./.dropbox_token` (path to a file containing the token)         | `backup_database` |
 
@@ -101,6 +119,10 @@ targets. The built executables do not read it.
 
 The token files are listed in `.gitignore` and must never be committed.
 
+- **`.grafana_token`**: a token of an
+  [access policy](https://grafana.com/orgs/frser/access-policies) on grafana.com. The realm of the policy has to be the
+  whole organization, not the stack with the same name. It only needs the scope `orgs:read`, which is not listed for stacks.
+  Without the file, `load_grafana` logs a warning and skips the installs by Grafana version.
 - **`.github_token`**: a GitHub token of an account with push access to the repository, as the traffic API
   is not available otherwise. A fine-grained token needs read access to the repository permission
   "Administration".
@@ -137,7 +159,7 @@ CI runs it as a separate job.
 
 ```sh
 make migrate-db        # creates ./plugin.db with the tables or updates it
-make run-load-grafana
+make run-load-grafana  # needs ./.grafana_token for the installs by Grafana version
 make run-load-github   # needs ./.github_token
 ```
 

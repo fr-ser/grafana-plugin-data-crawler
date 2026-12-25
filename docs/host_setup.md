@@ -22,7 +22,7 @@ The commands and their configuration are described in the [README](../README.md)
    The installed files are only replaced after all of them have arrived, so if the connection is lost, just run it again.
    Without `make`, do the same manually: run `make build`, copy the `build/*_linux_arm5` files to a `build/` folder
    on the device and rename them, and copy `dashboards/`, the `Makefile` and `.env` next to it.
-2. Copy the token files (`.github_token`, `.dropbox_token`) next to the `build/` folder on the device.
+2. Copy the token files (`.grafana_token`, `.github_token`, `.dropbox_token`) next to the `build/` folder on the device.
    They are not part of the repository.
 3. If the data of an existing installation should be kept, copy its `plugin.db` into the folder, replacing the
    empty one. The next step updates it to the latest version.
@@ -47,7 +47,7 @@ Run `make deploy` again. It also updates the database and the dashboards, unless
 
 `dashboards/` contains the Grafana dashboards for the collected data:
 
-- `overview_dashboard.json`: totals, trends, release comparison, GitHub traffic and the age of the latest data.
+- `overview_dashboard.json`: totals, trends, release comparison, installs by Grafana version, GitHub traffic and the age of the latest data.
 - `grafana_dashboard.json`: cumulative and daily Grafana downloads for each version.
 - `github_dashboard.json`: repository views and daily downloads for each GitHub release.
 - `crawler_dashboard.json`: results, durations, errors and log lines of the crawler commands.
@@ -222,7 +222,7 @@ as home folders can be closed to other users. With the crawler in `~/$(HOST_DIR)
 
 ```sh
 chmod o+x ~
-chmod 600 ~/<HOST_DIR>/.github_token ~/<HOST_DIR>/.dropbox_token
+chmod 600 ~/<HOST_DIR>/.grafana_token ~/<HOST_DIR>/.github_token ~/<HOST_DIR>/.dropbox_token
 ```
 
 The first command lets other users pass through the home folder without listing its content. They can then open files

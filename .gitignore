@@ -5,6 +5,7 @@ plugin.db.backup-v*
 
 # secrets for the app
 .github_token
+.grafana_token
 .dropbox_token
 
 # deployment artifacts

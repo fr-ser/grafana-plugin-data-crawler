@@ -1,8 +1,11 @@
 package main
 
 import (
+	"errors"
 	"fmt"
+	"io/fs"
 	"os"
+	"time"
 
 	"github.com/caarlos0/env/v6"
 
@@ -19,6 +22,9 @@ type AppConfig struct {
 	LogDestination  string `env:"LOG_DESTINATION" envDefault:"./load_grafana.log"`
 	LogMaxSizeBytes int64  `env:"LOG_MAX_SIZE_BYTES" envDefault:"5000000"`
 	LogLevel        string `env:"LOG_LEVEL" envDefault:"info"`
+
+	// only the location, so that a problem is reported in the log
+	GrafanaTokenLocation string `env:"GRAFANA_TOKEN" envDefault:"./.grafana_token"`
 }
 
 func loadConfig() (config AppConfig, err error) {
@@ -74,6 +80,20 @@ func main() {
 		logger.Fatalf("Error: %s", err)
 	}
 	logger.Info("updated the daily summary")
+
+	// last, as the downloads do not need a token and should be stored even if it is missing or expired
+	grafanaToken, err := utils.ReadToken(appConfig.GrafanaTokenLocation)
+	if errors.Is(err, fs.ErrNotExist) {
+		logger.Warnf("skipped the installs by Grafana version: %v", err)
+	} else if err != nil {
+		logger.Fatalf("Error: %s", err)
+	} else {
+		count, err := grafana.UpdateInstalls(grafanaToken, appConfig.DatabaseLocation, time.Now())
+		if err != nil {
+			logger.Fatalf("Error: %s", err)
+		}
+		logger.Infof("stored %d rows of the installs by Grafana version", count)
+	}
 
 	logger.Info("app finished")
 	if err = run.Finish(); err != nil {
