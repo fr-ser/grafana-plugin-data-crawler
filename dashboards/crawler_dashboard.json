@@ -553,8 +553,8 @@
             "uid": "${datasource}"
           },
           "queryType": "table",
-          "queryText": "SELECT timestamp AS \"Started\", command AS \"Command\"\n, CASE WHEN status = 'running' AND timestamp < strftime('%s', 'now') - 3600 THEN 'aborted' ELSE status END AS \"Result\"\n, duration_ms AS \"Duration\"\n, (SELECT count(*) FROM crawler_logs WHERE run_id = r.id AND level = 'warn') AS \"Warnings\"\n, error AS \"Error\"\nFROM crawler_runs r WHERE timestamp >= $__from / 1000 AND timestamp <= $__to / 1000\nORDER BY id DESC LIMIT 100",
-          "rawQueryText": "SELECT timestamp AS \"Started\", command AS \"Command\"\n, CASE WHEN status = 'running' AND timestamp < strftime('%s', 'now') - 3600 THEN 'aborted' ELSE status END AS \"Result\"\n, duration_ms AS \"Duration\"\n, (SELECT count(*) FROM crawler_logs WHERE run_id = r.id AND level = 'warn') AS \"Warnings\"\n, error AS \"Error\"\nFROM crawler_runs r WHERE timestamp >= $__from / 1000 AND timestamp <= $__to / 1000\nORDER BY id DESC LIMIT 100",
+          "queryText": "SELECT CASE WHEN status = 'running' AND timestamp < strftime('%s', 'now') - 3600 THEN 'aborted' ELSE status END AS \"Result\"\n, command AS \"Command\", timestamp AS \"Started\", duration_ms AS \"Duration\"\n, (SELECT count(*) FROM crawler_logs WHERE run_id = r.id AND level = 'warn') AS \"Warnings\"\n, error AS \"Error\"\nFROM crawler_runs r WHERE timestamp >= $__from / 1000 AND timestamp <= $__to / 1000\nORDER BY id DESC LIMIT 100",
+          "rawQueryText": "SELECT CASE WHEN status = 'running' AND timestamp < strftime('%s', 'now') - 3600 THEN 'aborted' ELSE status END AS \"Result\"\n, command AS \"Command\", timestamp AS \"Started\", duration_ms AS \"Duration\"\n, (SELECT count(*) FROM crawler_logs WHERE run_id = r.id AND level = 'warn') AS \"Warnings\"\n, error AS \"Error\"\nFROM crawler_runs r WHERE timestamp >= $__from / 1000 AND timestamp <= $__to / 1000\nORDER BY id DESC LIMIT 100",
           "timeColumns": [
             "Started"
           ]
@@ -576,7 +576,11 @@
             "properties": [
               {
                 "id": "custom.width",
-                "value": 200
+                "value": 108
+              },
+              {
+                "id": "unit",
+                "value": "time:MMM D HH:mm"
               }
             ]
           },
@@ -588,7 +592,7 @@
             "properties": [
               {
                 "id": "custom.width",
-                "value": 160
+                "value": 136
               }
             ]
           },
@@ -640,7 +644,7 @@
               },
               {
                 "id": "custom.width",
-                "value": 90
+                "value": 72
               }
             ]
           },
@@ -660,7 +664,7 @@
               },
               {
                 "id": "custom.width",
-                "value": 100
+                "value": 80
               }
             ]
           },

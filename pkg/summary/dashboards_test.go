@@ -2,8 +2,10 @@ package summary
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -63,6 +65,47 @@ func TestDashboardQueries(t *testing.T) {
 					}
 				})
 			}
+		}
+	}
+}
+
+// TestOverTimeBars checks that the charts have a readable number of bars for every time range
+func TestOverTimeBars(t *testing.T) {
+	db, _ := testutils.CreateDatabase(t)
+	const lastDay = 4000
+	days := "WITH RECURSIVE days(day) AS (SELECT 0 UNION ALL SELECT day + 86400 FROM days LIMIT ?) "
+	insert(t, db, days+"INSERT INTO grafana_daily SELECT day, '1.12.0', 1, 1, 1 FROM days", lastDay)
+	insert(t, db, days+"INSERT INTO grafana_installs SELECT day, '13-4', 1 FROM days", lastDay)
+
+	content, err := os.ReadFile("../../dashboards/over_time_dashboard.json")
+	if err != nil {
+		t.Fatalf("Received error: %s", err)
+	}
+	var dashboard struct {
+		Panels []struct {
+			Title   string
+			Targets []struct{ RawQueryText string }
+		}
+	}
+	if err = json.Unmarshal(content, &dashboard); err != nil {
+		t.Fatalf("Error parsing the dashboard: %s", err)
+	}
+
+	for _, panel := range dashboard.Panels {
+		// weeks, months, quarters and years
+		for _, days := range []int{30, 100, 101, 365, 560, 561, 1700, 1701, 3650} {
+			t.Run(fmt.Sprintf("%s/%d days", panel.Title, days), func(t *testing.T) {
+				query := strings.NewReplacer(
+					"$__from", strconv.Itoa((lastDay-days)*day*1000), "$__to", strconv.Itoa(lastDay*day*1000),
+				).Replace(panel.Targets[0].RawQueryText)
+				var bars int
+				if err := db.QueryRow("SELECT count(DISTINCT period) FROM (" + query + ")").Scan(&bars); err != nil {
+					t.Fatalf("Received error: %s", err)
+				}
+				if bars < 2 || bars > 20 {
+					t.Errorf("Expected 2 to 20 bars. Got: %d", bars)
+				}
+			})
 		}
 	}
 }

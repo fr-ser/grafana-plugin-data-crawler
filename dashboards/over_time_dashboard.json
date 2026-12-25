@@ -1,0 +1,342 @@
+{
+  "title": "Plugin over Time",
+  "uid": "plugin-over-time",
+  "description": "Downloads, installs and versions of the frser-sqlite-datasource plugin over time",
+  "tags": [
+    "sqlite-plugin"
+  ],
+  "schemaVersion": 36,
+  "version": 1,
+  "id": null,
+  "editable": true,
+  "graphTooltip": 1,
+  "timezone": "utc",
+  "refresh": "",
+  "time": {
+    "from": "now-1y",
+    "to": "now"
+  },
+  "timepicker": {},
+  "annotations": {
+    "list": []
+  },
+  "links": [],
+  "templating": {
+    "list": [
+      {
+        "name": "datasource",
+        "label": "Data source",
+        "type": "datasource",
+        "query": "frser-sqlite-datasource",
+        "regex": "",
+        "current": {
+          "selected": true,
+          "text": "PluginDB",
+          "value": "PluginDB"
+        },
+        "hide": 0,
+        "includeAll": false,
+        "multi": false,
+        "options": [],
+        "refresh": 1
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Downloads",
+      "type": "barchart",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 9
+      },
+      "description": "grafana.com downloads. The last bar is usually incomplete. One bar per week, month, quarter or year, depending on the time range.",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "${datasource}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "${datasource}"
+          },
+          "queryType": "table",
+          "queryText": "WITH bar AS (\n    -- longer time ranges get longer bars, so that there are never more than about 20\n    SELECT CASE WHEN days <= 100 THEN 'week' WHEN days <= 560 THEN 'month' WHEN days <= 1700 THEN 'quarter' ELSE 'year' END AS size\n    FROM (SELECT ($__to - $__from) / 86400000 AS days)\n)\n, days AS (\n    SELECT day, size, CAST(CASE size\n        WHEN 'week' THEN day - (day / 86400 + 3) % 7 * 86400 -- Monday\n        WHEN 'month' THEN strftime('%s', day, 'unixepoch', 'start of month')\n        WHEN 'quarter' THEN strftime('%s', day, 'unixepoch', 'start of month', '-' || ((strftime('%m', day, 'unixepoch') - 1) % 3) || ' months')\n        ELSE strftime('%s', day, 'unixepoch', 'start of year')\n    END AS INTEGER) AS start\n    FROM (SELECT DISTINCT day FROM grafana_daily WHERE downloads IS NOT NULL AND day >= $__from / 1000 AND day <= $__to / 1000) CROSS JOIN bar\n)\n, periods AS (\n    -- without the first bar if the time range does not contain all of it\n    SELECT day, start, CASE size\n        WHEN 'week' THEN strftime('%m-%d', start, 'unixepoch')\n        WHEN 'month' THEN strftime('%Y-%m', start, 'unixepoch')\n        WHEN 'quarter' THEN strftime('%Y', start, 'unixepoch') || ' Q' || ((strftime('%m', start, 'unixepoch') + 2) / 3)\n        ELSE strftime('%Y', start, 'unixepoch')\n    END AS period\n    FROM days WHERE start >= $__from / 1000\n)\nSELECT period, sum(downloads) AS downloads\nFROM grafana_daily JOIN periods USING (day)\nGROUP BY start ORDER BY start",
+          "rawQueryText": "WITH bar AS (\n    -- longer time ranges get longer bars, so that there are never more than about 20\n    SELECT CASE WHEN days <= 100 THEN 'week' WHEN days <= 560 THEN 'month' WHEN days <= 1700 THEN 'quarter' ELSE 'year' END AS size\n    FROM (SELECT ($__to - $__from) / 86400000 AS days)\n)\n, days AS (\n    SELECT day, size, CAST(CASE size\n        WHEN 'week' THEN day - (day / 86400 + 3) % 7 * 86400 -- Monday\n        WHEN 'month' THEN strftime('%s', day, 'unixepoch', 'start of month')\n        WHEN 'quarter' THEN strftime('%s', day, 'unixepoch', 'start of month', '-' || ((strftime('%m', day, 'unixepoch') - 1) % 3) || ' months')\n        ELSE strftime('%s', day, 'unixepoch', 'start of year')\n    END AS INTEGER) AS start\n    FROM (SELECT DISTINCT day FROM grafana_daily WHERE downloads IS NOT NULL AND day >= $__from / 1000 AND day <= $__to / 1000) CROSS JOIN bar\n)\n, periods AS (\n    -- without the first bar if the time range does not contain all of it\n    SELECT day, start, CASE size\n        WHEN 'week' THEN strftime('%m-%d', start, 'unixepoch')\n        WHEN 'month' THEN strftime('%Y-%m', start, 'unixepoch')\n        WHEN 'quarter' THEN strftime('%Y', start, 'unixepoch') || ' Q' || ((strftime('%m', start, 'unixepoch') + 2) / 3)\n        ELSE strftime('%Y', start, 'unixepoch')\n    END AS period\n    FROM days WHERE start >= $__from / 1000\n)\nSELECT period, sum(downloads) AS downloads\nFROM grafana_daily JOIN periods USING (day)\nGROUP BY start ORDER BY start",
+          "timeColumns": []
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "decimals": 0,
+          "min": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#3987e5"
+          },
+          "custom": {
+            "fillOpacity": 85,
+            "lineWidth": 0,
+            "axisGridShow": true
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "vertical",
+        "showValue": "never",
+        "barWidth": 0.8,
+        "barRadius": 0.1,
+        "stacking": "none",
+        "legend": {
+          "showLegend": false,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        },
+        "xTickLabelRotation": 0,
+        "xTickLabelSpacing": 60
+      }
+    },
+    {
+      "id": 2,
+      "title": "Growth of Active Installs",
+      "type": "barchart",
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 9
+      },
+      "description": "Change of the active installs of the plugin compared with the first bar. Only the growth is shown, as the numbers of grafana.com are too high. One bar per week, month, quarter or year, depending on the time range.",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "${datasource}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "${datasource}"
+          },
+          "queryType": "table",
+          "queryText": "WITH bar AS (\n    -- longer time ranges get longer bars, so that there are never more than about 20\n    SELECT CASE WHEN days <= 100 THEN 'week' WHEN days <= 560 THEN 'month' WHEN days <= 1700 THEN 'quarter' ELSE 'year' END AS size\n    FROM (SELECT ($__to - $__from) / 86400000 AS days)\n)\n, days AS (\n    SELECT day, size, CAST(CASE size\n        WHEN 'week' THEN day - (day / 86400 + 3) % 7 * 86400 -- Monday\n        WHEN 'month' THEN strftime('%s', day, 'unixepoch', 'start of month')\n        WHEN 'quarter' THEN strftime('%s', day, 'unixepoch', 'start of month', '-' || ((strftime('%m', day, 'unixepoch') - 1) % 3) || ' months')\n        ELSE strftime('%s', day, 'unixepoch', 'start of year')\n    END AS INTEGER) AS start\n    FROM (SELECT DISTINCT day FROM grafana_installs WHERE day >= $__from / 1000 AND day <= $__to / 1000) CROSS JOIN bar\n)\n, periods AS (\n    -- without the first bar if the time range does not contain all of it\n    SELECT day, start, CASE size\n        WHEN 'week' THEN strftime('%m-%d', start, 'unixepoch')\n        WHEN 'month' THEN strftime('%Y-%m', start, 'unixepoch')\n        WHEN 'quarter' THEN strftime('%Y', start, 'unixepoch') || ' Q' || ((strftime('%m', start, 'unixepoch') + 2) / 3)\n        ELSE strftime('%Y', start, 'unixepoch')\n    END AS period\n    FROM days WHERE start >= $__from / 1000\n)\n, daily AS (\n    SELECT start, period, sum(installs) AS installs\n    , ROW_NUMBER() OVER (PARTITION BY start ORDER BY sum(installs)) AS position\n    , count(*) OVER (PARTITION BY start) AS days\n    FROM grafana_installs JOIN periods USING (day) GROUP BY day\n)\n-- the median, as there are days with far too many or few installs\n, medians AS (\n    SELECT start, period, avg(installs) AS installs FROM daily\n    WHERE position IN ((days + 1) / 2, (days + 2) / 2) GROUP BY start\n)\nSELECT period, 100.0 * installs / first_value(installs) OVER (ORDER BY start) - 100 AS growth\nFROM medians ORDER BY start",
+          "rawQueryText": "WITH bar AS (\n    -- longer time ranges get longer bars, so that there are never more than about 20\n    SELECT CASE WHEN days <= 100 THEN 'week' WHEN days <= 560 THEN 'month' WHEN days <= 1700 THEN 'quarter' ELSE 'year' END AS size\n    FROM (SELECT ($__to - $__from) / 86400000 AS days)\n)\n, days AS (\n    SELECT day, size, CAST(CASE size\n        WHEN 'week' THEN day - (day / 86400 + 3) % 7 * 86400 -- Monday\n        WHEN 'month' THEN strftime('%s', day, 'unixepoch', 'start of month')\n        WHEN 'quarter' THEN strftime('%s', day, 'unixepoch', 'start of month', '-' || ((strftime('%m', day, 'unixepoch') - 1) % 3) || ' months')\n        ELSE strftime('%s', day, 'unixepoch', 'start of year')\n    END AS INTEGER) AS start\n    FROM (SELECT DISTINCT day FROM grafana_installs WHERE day >= $__from / 1000 AND day <= $__to / 1000) CROSS JOIN bar\n)\n, periods AS (\n    -- without the first bar if the time range does not contain all of it\n    SELECT day, start, CASE size\n        WHEN 'week' THEN strftime('%m-%d', start, 'unixepoch')\n        WHEN 'month' THEN strftime('%Y-%m', start, 'unixepoch')\n        WHEN 'quarter' THEN strftime('%Y', start, 'unixepoch') || ' Q' || ((strftime('%m', start, 'unixepoch') + 2) / 3)\n        ELSE strftime('%Y', start, 'unixepoch')\n    END AS period\n    FROM days WHERE start >= $__from / 1000\n)\n, daily AS (\n    SELECT start, period, sum(installs) AS installs\n    , ROW_NUMBER() OVER (PARTITION BY start ORDER BY sum(installs)) AS position\n    , count(*) OVER (PARTITION BY start) AS days\n    FROM grafana_installs JOIN periods USING (day) GROUP BY day\n)\n-- the median, as there are days with far too many or few installs\n, medians AS (\n    SELECT start, period, avg(installs) AS installs FROM daily\n    WHERE position IN ((days + 1) / 2, (days + 2) / 2) GROUP BY start\n)\nSELECT period, 100.0 * installs / first_value(installs) OVER (ORDER BY start) - 100 AS growth\nFROM medians ORDER BY start",
+          "timeColumns": []
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#3987e5"
+          },
+          "custom": {
+            "fillOpacity": 85,
+            "lineWidth": 0,
+            "axisGridShow": true
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "vertical",
+        "showValue": "never",
+        "barWidth": 0.8,
+        "barRadius": 0.1,
+        "stacking": "none",
+        "legend": {
+          "showLegend": false,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        },
+        "xTickLabelRotation": 0,
+        "xTickLabelSpacing": 60
+      }
+    },
+    {
+      "id": 3,
+      "title": "Downloads by Plugin Version",
+      "type": "barchart",
+      "gridPos": {
+        "x": 0,
+        "y": 9,
+        "w": 12,
+        "h": 9
+      },
+      "description": "Share of the grafana.com downloads of the five newest minor versions, e.g. 4.1 with all its patch releases. One bar per week, month, quarter or year, depending on the time range.",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "${datasource}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "${datasource}"
+          },
+          "queryType": "table",
+          "queryText": "WITH bar AS (\n    -- longer time ranges get longer bars, so that there are never more than about 20\n    SELECT CASE WHEN days <= 100 THEN 'week' WHEN days <= 560 THEN 'month' WHEN days <= 1700 THEN 'quarter' ELSE 'year' END AS size\n    FROM (SELECT ($__to - $__from) / 86400000 AS days)\n)\n, days AS (\n    SELECT day, size, CAST(CASE size\n        WHEN 'week' THEN day - (day / 86400 + 3) % 7 * 86400 -- Monday\n        WHEN 'month' THEN strftime('%s', day, 'unixepoch', 'start of month')\n        WHEN 'quarter' THEN strftime('%s', day, 'unixepoch', 'start of month', '-' || ((strftime('%m', day, 'unixepoch') - 1) % 3) || ' months')\n        ELSE strftime('%s', day, 'unixepoch', 'start of year')\n    END AS INTEGER) AS start\n    FROM (SELECT DISTINCT day FROM grafana_daily WHERE downloads IS NOT NULL AND day >= $__from / 1000 AND day <= $__to / 1000) CROSS JOIN bar\n)\n, periods AS (\n    -- without the first bar if the time range does not contain all of it\n    SELECT day, start, CASE size\n        WHEN 'week' THEN strftime('%m-%d', start, 'unixepoch')\n        WHEN 'month' THEN strftime('%Y-%m', start, 'unixepoch')\n        WHEN 'quarter' THEN strftime('%Y', start, 'unixepoch') || ' Q' || ((strftime('%m', start, 'unixepoch') + 2) / 3)\n        ELSE strftime('%Y', start, 'unixepoch')\n    END AS period\n    FROM days WHERE start >= $__from / 1000\n)\n, minors AS (\n    SELECT version, coalesce(json_extract(arr, '$[0]'), 0) * 1000 + coalesce(json_extract(arr, '$[1]'), 0) AS minor\n    FROM (SELECT DISTINCT version, '[' || replace(version, '.', ',') || ']' AS arr FROM grafana_daily)\n    WHERE json_valid(arr)\n)\n, ranked AS (\n    SELECT minor, DENSE_RANK() OVER (ORDER BY minor DESC) AS position\n    FROM (SELECT DISTINCT minor FROM grafana_daily JOIN minors USING (version) JOIN periods USING (day) WHERE downloads > 0)\n)\n, labeled AS (\n    SELECT minor, CASE WHEN position <= 5 THEN (minor / 1000) || '.' || (minor % 1000) ELSE 'older' END AS label\n    , -min(position, 6) AS position FROM ranked\n)\n, amounts AS (\n    SELECT start, label, sum(downloads) AS amount\n    FROM grafana_daily JOIN minors USING (version) JOIN labeled USING (minor) JOIN periods USING (day)\n    GROUP BY start, label\n)\n-- all versions in every bar, as the first bar defines their order\nSELECT period, label AS version, coalesce(amount, 0) * 100.0 / sum(amount) OVER (PARTITION BY start) AS share\nFROM (SELECT DISTINCT start, period FROM periods)\nCROSS JOIN (SELECT label, min(position) AS position FROM labeled GROUP BY label)\nLEFT JOIN amounts USING (start, label)\nORDER BY start, position",
+          "rawQueryText": "WITH bar AS (\n    -- longer time ranges get longer bars, so that there are never more than about 20\n    SELECT CASE WHEN days <= 100 THEN 'week' WHEN days <= 560 THEN 'month' WHEN days <= 1700 THEN 'quarter' ELSE 'year' END AS size\n    FROM (SELECT ($__to - $__from) / 86400000 AS days)\n)\n, days AS (\n    SELECT day, size, CAST(CASE size\n        WHEN 'week' THEN day - (day / 86400 + 3) % 7 * 86400 -- Monday\n        WHEN 'month' THEN strftime('%s', day, 'unixepoch', 'start of month')\n        WHEN 'quarter' THEN strftime('%s', day, 'unixepoch', 'start of month', '-' || ((strftime('%m', day, 'unixepoch') - 1) % 3) || ' months')\n        ELSE strftime('%s', day, 'unixepoch', 'start of year')\n    END AS INTEGER) AS start\n    FROM (SELECT DISTINCT day FROM grafana_daily WHERE downloads IS NOT NULL AND day >= $__from / 1000 AND day <= $__to / 1000) CROSS JOIN bar\n)\n, periods AS (\n    -- without the first bar if the time range does not contain all of it\n    SELECT day, start, CASE size\n        WHEN 'week' THEN strftime('%m-%d', start, 'unixepoch')\n        WHEN 'month' THEN strftime('%Y-%m', start, 'unixepoch')\n        WHEN 'quarter' THEN strftime('%Y', start, 'unixepoch') || ' Q' || ((strftime('%m', start, 'unixepoch') + 2) / 3)\n        ELSE strftime('%Y', start, 'unixepoch')\n    END AS period\n    FROM days WHERE start >= $__from / 1000\n)\n, minors AS (\n    SELECT version, coalesce(json_extract(arr, '$[0]'), 0) * 1000 + coalesce(json_extract(arr, '$[1]'), 0) AS minor\n    FROM (SELECT DISTINCT version, '[' || replace(version, '.', ',') || ']' AS arr FROM grafana_daily)\n    WHERE json_valid(arr)\n)\n, ranked AS (\n    SELECT minor, DENSE_RANK() OVER (ORDER BY minor DESC) AS position\n    FROM (SELECT DISTINCT minor FROM grafana_daily JOIN minors USING (version) JOIN periods USING (day) WHERE downloads > 0)\n)\n, labeled AS (\n    SELECT minor, CASE WHEN position <= 5 THEN (minor / 1000) || '.' || (minor % 1000) ELSE 'older' END AS label\n    , -min(position, 6) AS position FROM ranked\n)\n, amounts AS (\n    SELECT start, label, sum(downloads) AS amount\n    FROM grafana_daily JOIN minors USING (version) JOIN labeled USING (minor) JOIN periods USING (day)\n    GROUP BY start, label\n)\n-- all versions in every bar, as the first bar defines their order\nSELECT period, label AS version, coalesce(amount, 0) * 100.0 / sum(amount) OVER (PARTITION BY start) AS share\nFROM (SELECT DISTINCT start, period FROM periods)\nCROSS JOIN (SELECT label, min(position) AS position FROM labeled GROUP BY label)\nLEFT JOIN amounts USING (start, label)\nORDER BY start, position",
+          "timeColumns": []
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 0,
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "fillOpacity": 85,
+            "lineWidth": 0,
+            "axisGridShow": true
+          },
+          "max": 100
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "older"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#898781"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "orientation": "vertical",
+        "showValue": "never",
+        "barWidth": 0.8,
+        "barRadius": 0.1,
+        "stacking": "normal",
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        },
+        "xTickLabelRotation": 0,
+        "xTickLabelSpacing": 60
+      },
+      "transformations": [
+        {
+          "id": "groupingToMatrix",
+          "options": {
+            "columnField": "version",
+            "rowField": "period",
+            "valueField": "share"
+          }
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Installs by Major Grafana Version",
+      "type": "barchart",
+      "gridPos": {
+        "x": 12,
+        "y": 9,
+        "w": 12,
+        "h": 9
+      },
+      "description": "Share of the active installs of the plugin by the version of Grafana. The data starts in April 2025. One bar per week, month, quarter or year, depending on the time range.",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "${datasource}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "${datasource}"
+          },
+          "queryType": "table",
+          "queryText": "WITH bar AS (\n    -- longer time ranges get longer bars, so that there are never more than about 20\n    SELECT CASE WHEN days <= 100 THEN 'week' WHEN days <= 560 THEN 'month' WHEN days <= 1700 THEN 'quarter' ELSE 'year' END AS size\n    FROM (SELECT ($__to - $__from) / 86400000 AS days)\n)\n, days AS (\n    SELECT day, size, CAST(CASE size\n        WHEN 'week' THEN day - (day / 86400 + 3) % 7 * 86400 -- Monday\n        WHEN 'month' THEN strftime('%s', day, 'unixepoch', 'start of month')\n        WHEN 'quarter' THEN strftime('%s', day, 'unixepoch', 'start of month', '-' || ((strftime('%m', day, 'unixepoch') - 1) % 3) || ' months')\n        ELSE strftime('%s', day, 'unixepoch', 'start of year')\n    END AS INTEGER) AS start\n    FROM (SELECT DISTINCT day FROM grafana_installs WHERE day >= $__from / 1000 AND day <= $__to / 1000) CROSS JOIN bar\n)\n, periods AS (\n    -- without the first bar if the time range does not contain all of it\n    SELECT day, start, CASE size\n        WHEN 'week' THEN strftime('%m-%d', start, 'unixepoch')\n        WHEN 'month' THEN strftime('%Y-%m', start, 'unixepoch')\n        WHEN 'quarter' THEN strftime('%Y', start, 'unixepoch') || ' Q' || ((strftime('%m', start, 'unixepoch') + 2) / 3)\n        ELSE strftime('%Y', start, 'unixepoch')\n    END AS period\n    FROM days WHERE start >= $__from / 1000\n)\n, labeled AS (\n    SELECT grafana_version, max(CAST(grafana_version AS INTEGER), 7) AS position\n    , CASE WHEN CAST(grafana_version AS INTEGER) < 8 THEN 'below 8' ELSE CAST(CAST(grafana_version AS INTEGER) AS TEXT) END AS label\n    FROM (SELECT DISTINCT grafana_version FROM grafana_installs)\n)\n, amounts AS (\n    SELECT start, label, sum(installs) AS amount\n    FROM grafana_installs JOIN labeled USING (grafana_version) JOIN periods USING (day)\n    GROUP BY start, label\n)\n-- all versions in every bar, as the first bar defines their order\nSELECT period, label AS version, coalesce(amount, 0) * 100.0 / sum(amount) OVER (PARTITION BY start) AS share\nFROM (SELECT DISTINCT start, period FROM periods)\nCROSS JOIN (SELECT label, min(position) AS position FROM labeled GROUP BY label)\nLEFT JOIN amounts USING (start, label)\nORDER BY start, position",
+          "rawQueryText": "WITH bar AS (\n    -- longer time ranges get longer bars, so that there are never more than about 20\n    SELECT CASE WHEN days <= 100 THEN 'week' WHEN days <= 560 THEN 'month' WHEN days <= 1700 THEN 'quarter' ELSE 'year' END AS size\n    FROM (SELECT ($__to - $__from) / 86400000 AS days)\n)\n, days AS (\n    SELECT day, size, CAST(CASE size\n        WHEN 'week' THEN day - (day / 86400 + 3) % 7 * 86400 -- Monday\n        WHEN 'month' THEN strftime('%s', day, 'unixepoch', 'start of month')\n        WHEN 'quarter' THEN strftime('%s', day, 'unixepoch', 'start of month', '-' || ((strftime('%m', day, 'unixepoch') - 1) % 3) || ' months')\n        ELSE strftime('%s', day, 'unixepoch', 'start of year')\n    END AS INTEGER) AS start\n    FROM (SELECT DISTINCT day FROM grafana_installs WHERE day >= $__from / 1000 AND day <= $__to / 1000) CROSS JOIN bar\n)\n, periods AS (\n    -- without the first bar if the time range does not contain all of it\n    SELECT day, start, CASE size\n        WHEN 'week' THEN strftime('%m-%d', start, 'unixepoch')\n        WHEN 'month' THEN strftime('%Y-%m', start, 'unixepoch')\n        WHEN 'quarter' THEN strftime('%Y', start, 'unixepoch') || ' Q' || ((strftime('%m', start, 'unixepoch') + 2) / 3)\n        ELSE strftime('%Y', start, 'unixepoch')\n    END AS period\n    FROM days WHERE start >= $__from / 1000\n)\n, labeled AS (\n    SELECT grafana_version, max(CAST(grafana_version AS INTEGER), 7) AS position\n    , CASE WHEN CAST(grafana_version AS INTEGER) < 8 THEN 'below 8' ELSE CAST(CAST(grafana_version AS INTEGER) AS TEXT) END AS label\n    FROM (SELECT DISTINCT grafana_version FROM grafana_installs)\n)\n, amounts AS (\n    SELECT start, label, sum(installs) AS amount\n    FROM grafana_installs JOIN labeled USING (grafana_version) JOIN periods USING (day)\n    GROUP BY start, label\n)\n-- all versions in every bar, as the first bar defines their order\nSELECT period, label AS version, coalesce(amount, 0) * 100.0 / sum(amount) OVER (PARTITION BY start) AS share\nFROM (SELECT DISTINCT start, period FROM periods)\nCROSS JOIN (SELECT label, min(position) AS position FROM labeled GROUP BY label)\nLEFT JOIN amounts USING (start, label)\nORDER BY start, position",
+          "timeColumns": []
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 0,
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "fillOpacity": 85,
+            "lineWidth": 0,
+            "axisGridShow": true
+          },
+          "max": 100
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "vertical",
+        "showValue": "never",
+        "barWidth": 0.8,
+        "barRadius": 0.1,
+        "stacking": "normal",
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        },
+        "xTickLabelRotation": 0,
+        "xTickLabelSpacing": 60
+      },
+      "transformations": [
+        {
+          "id": "groupingToMatrix",
+          "options": {
+            "columnField": "version",
+            "rowField": "period",
+            "valueField": "share"
+          }
+        }
+      ]
+    }
+  ]
+}
