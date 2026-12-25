@@ -39,11 +39,14 @@ jobs:
           SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
           SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
           SSH_PORT: ${{ secrets.SSH_PORT }}
+          HOST_IP: ${{ secrets.HOST_IP }}
         run: |
+          # ssh errors contain the address, which GitHub does not hide by itself if the secret is a host name
+          getent ahosts "$HOST_IP" | awk '{ print "::add-mask::" $1 }' | sort -u
           install -d -m 700 ~/.ssh
           (umask 077 && printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519)
           printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
-          printf 'Port %s\nConnectTimeout 30\n' "${SSH_PORT:-22}" > ~/.ssh/config
+          printf 'Port %s\n' "${SSH_PORT:-22}" > ~/.ssh/config
 
       - run: make deploy
         env:
