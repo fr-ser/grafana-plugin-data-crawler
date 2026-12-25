@@ -13,10 +13,12 @@
   "timezone": "utc",
   "refresh": "",
   "time": {
-    "from": "now-30d",
+    "from": "now-30d/d",
     "to": "now"
   },
-  "timepicker": {},
+  "timepicker": {
+    "hidden": true
+  },
   "annotations": {
     "list": []
   },
@@ -99,7 +101,7 @@
     },
     {
       "id": 2,
-      "title": "Downloads in Range",
+      "title": "Downloads (30 days)",
       "type": "stat",
       "gridPos": {
         "x": 8,
@@ -107,7 +109,7 @@
         "w": 8,
         "h": 3
       },
-      "description": "New grafana.com downloads within the selected time range.",
+      "description": "New grafana.com downloads in the past 30 days.",
       "datasource": {
         "type": "frser-sqlite-datasource",
         "uid": "${datasource}"
@@ -153,7 +155,7 @@
     },
     {
       "id": 3,
-      "title": "Change vs Previous",
+      "title": "Change vs Previous 30 Days",
       "type": "stat",
       "gridPos": {
         "x": 16,
@@ -161,7 +163,7 @@
         "w": 8,
         "h": 3
       },
-      "description": "Downloads in the selected range compared with the equally long period before it. n/a when the data does not reach back far enough.",
+      "description": "Downloads in the past 30 days compared with the 30 days before. n/a when the data does not reach back far enough.",
       "datasource": {
         "type": "frser-sqlite-datasource",
         "uid": "${datasource}"
@@ -216,7 +218,7 @@
         "w": 14,
         "h": 10
       },
-      "description": "Compares how quickly releases are picked up. The first three columns stay empty for versions older than the first crawl, and the 7 / 30 day columns until that time has passed.",
+      "description": "Downloads of each version in its first 7 and 30 days, in the past 30 days and in total. The first three columns stay empty for versions older than the first crawl, and the first 7 / 30 days until that time has passed.",
       "datasource": {
         "type": "frser-sqlite-datasource",
         "uid": "${datasource}"
@@ -229,8 +231,8 @@
             "uid": "${datasource}"
           },
           "queryType": "table",
-          "queryText": "WITH version_order AS (\n    -- numeric sort key, so that 3.10.0 is newer than 3.9.0\n    SELECT version, CASE WHEN json_valid(arr) THEN\n        coalesce(json_extract(arr, '$[0]'), 0) * 1000000\n        + coalesce(json_extract(arr, '$[1]'), 0) * 1000\n        + coalesce(json_extract(arr, '$[2]'), 0)\n    ELSE 0 END AS sort_key\n    FROM (SELECT DISTINCT version, '[' || replace(version, '.', ',') || ']' AS arr FROM grafana_daily)\n)\n, releases AS (\n    SELECT version, min(day) AS first_seen, max(total) AS total\n    , sum(CASE WHEN day >= $__from / 1000 AND day <= $__to / 1000 THEN downloads END) AS in_range\n    FROM grafana_daily GROUP BY version\n)\n, bounds AS (\n    SELECT min(day) AS first_day, max(day) AS last_day FROM grafana_daily\n)\nSELECT version AS \"Version\"\n, CASE WHEN first_seen > first_day THEN strftime('%Y-%m-%d', first_seen, 'unixepoch') END AS \"First seen\"\n, CASE WHEN first_seen > first_day AND last_day >= first_seen + 6 * 86400 THEN\n    (SELECT sum(downloads) FROM grafana_daily d WHERE d.version = r.version AND d.day < first_seen + 7 * 86400) END AS \"First 7 days\"\n, CASE WHEN first_seen > first_day AND last_day >= first_seen + 29 * 86400 THEN\n    (SELECT sum(downloads) FROM grafana_daily d WHERE d.version = r.version AND d.day < first_seen + 30 * 86400) END AS \"First 30 days\"\n, in_range AS \"In range\"\n, total AS \"Total\"\nFROM releases r JOIN version_order USING (version) CROSS JOIN bounds\nORDER BY sort_key DESC",
-          "rawQueryText": "WITH version_order AS (\n    -- numeric sort key, so that 3.10.0 is newer than 3.9.0\n    SELECT version, CASE WHEN json_valid(arr) THEN\n        coalesce(json_extract(arr, '$[0]'), 0) * 1000000\n        + coalesce(json_extract(arr, '$[1]'), 0) * 1000\n        + coalesce(json_extract(arr, '$[2]'), 0)\n    ELSE 0 END AS sort_key\n    FROM (SELECT DISTINCT version, '[' || replace(version, '.', ',') || ']' AS arr FROM grafana_daily)\n)\n, releases AS (\n    SELECT version, min(day) AS first_seen, max(total) AS total\n    , sum(CASE WHEN day >= $__from / 1000 AND day <= $__to / 1000 THEN downloads END) AS in_range\n    FROM grafana_daily GROUP BY version\n)\n, bounds AS (\n    SELECT min(day) AS first_day, max(day) AS last_day FROM grafana_daily\n)\nSELECT version AS \"Version\"\n, CASE WHEN first_seen > first_day THEN strftime('%Y-%m-%d', first_seen, 'unixepoch') END AS \"First seen\"\n, CASE WHEN first_seen > first_day AND last_day >= first_seen + 6 * 86400 THEN\n    (SELECT sum(downloads) FROM grafana_daily d WHERE d.version = r.version AND d.day < first_seen + 7 * 86400) END AS \"First 7 days\"\n, CASE WHEN first_seen > first_day AND last_day >= first_seen + 29 * 86400 THEN\n    (SELECT sum(downloads) FROM grafana_daily d WHERE d.version = r.version AND d.day < first_seen + 30 * 86400) END AS \"First 30 days\"\n, in_range AS \"In range\"\n, total AS \"Total\"\nFROM releases r JOIN version_order USING (version) CROSS JOIN bounds\nORDER BY sort_key DESC",
+          "queryText": "WITH version_order AS (\n    -- numeric sort key, so that 3.10.0 is newer than 3.9.0\n    SELECT version, CASE WHEN json_valid(arr) THEN\n        coalesce(json_extract(arr, '$[0]'), 0) * 1000000\n        + coalesce(json_extract(arr, '$[1]'), 0) * 1000\n        + coalesce(json_extract(arr, '$[2]'), 0)\n    ELSE 0 END AS sort_key\n    FROM (SELECT DISTINCT version, '[' || replace(version, '.', ',') || ']' AS arr FROM grafana_daily)\n)\n, releases AS (\n    SELECT version, min(day) AS first_seen, max(total) AS total\n    , sum(CASE WHEN day >= $__from / 1000 AND day <= $__to / 1000 THEN downloads END) AS in_range\n    FROM grafana_daily GROUP BY version\n)\n, bounds AS (\n    SELECT min(day) AS first_day, max(day) AS last_day FROM grafana_daily\n)\nSELECT version AS \"Version\"\n, CASE WHEN first_seen > first_day THEN strftime('%Y-%m-%d', first_seen, 'unixepoch') END AS \"First seen\"\n, CASE WHEN first_seen > first_day AND last_day >= first_seen + 6 * 86400 THEN\n    (SELECT sum(downloads) FROM grafana_daily d WHERE d.version = r.version AND d.day < first_seen + 7 * 86400) END AS \"First 7d\"\n, CASE WHEN first_seen > first_day AND last_day >= first_seen + 29 * 86400 THEN\n    (SELECT sum(downloads) FROM grafana_daily d WHERE d.version = r.version AND d.day < first_seen + 30 * 86400) END AS \"First 30d\"\n, in_range AS \"Last 30d\"\n, total AS \"Total\"\nFROM releases r JOIN version_order USING (version) CROSS JOIN bounds\nORDER BY sort_key DESC",
+          "rawQueryText": "WITH version_order AS (\n    -- numeric sort key, so that 3.10.0 is newer than 3.9.0\n    SELECT version, CASE WHEN json_valid(arr) THEN\n        coalesce(json_extract(arr, '$[0]'), 0) * 1000000\n        + coalesce(json_extract(arr, '$[1]'), 0) * 1000\n        + coalesce(json_extract(arr, '$[2]'), 0)\n    ELSE 0 END AS sort_key\n    FROM (SELECT DISTINCT version, '[' || replace(version, '.', ',') || ']' AS arr FROM grafana_daily)\n)\n, releases AS (\n    SELECT version, min(day) AS first_seen, max(total) AS total\n    , sum(CASE WHEN day >= $__from / 1000 AND day <= $__to / 1000 THEN downloads END) AS in_range\n    FROM grafana_daily GROUP BY version\n)\n, bounds AS (\n    SELECT min(day) AS first_day, max(day) AS last_day FROM grafana_daily\n)\nSELECT version AS \"Version\"\n, CASE WHEN first_seen > first_day THEN strftime('%Y-%m-%d', first_seen, 'unixepoch') END AS \"First seen\"\n, CASE WHEN first_seen > first_day AND last_day >= first_seen + 6 * 86400 THEN\n    (SELECT sum(downloads) FROM grafana_daily d WHERE d.version = r.version AND d.day < first_seen + 7 * 86400) END AS \"First 7d\"\n, CASE WHEN first_seen > first_day AND last_day >= first_seen + 29 * 86400 THEN\n    (SELECT sum(downloads) FROM grafana_daily d WHERE d.version = r.version AND d.day < first_seen + 30 * 86400) END AS \"First 30d\"\n, in_range AS \"Last 30d\"\n, total AS \"Total\"\nFROM releases r JOIN version_order USING (version) CROSS JOIN bounds\nORDER BY sort_key DESC",
           "timeColumns": []
         }
       ],
@@ -265,7 +267,7 @@
     },
     {
       "id": 12,
-      "title": "Downloads per Month (all data)",
+      "title": "Downloads per Month",
       "type": "barchart",
       "gridPos": {
         "x": 14,
@@ -273,7 +275,7 @@
         "w": 10,
         "h": 10
       },
-      "description": "grafana.com downloads since the first crawl, independent of the selected time range. The first and the current month are incomplete.",
+      "description": "grafana.com downloads in each month since the first crawl. The first and the current month are incomplete.",
       "datasource": {
         "type": "frser-sqlite-datasource",
         "uid": "${datasource}"
@@ -352,7 +354,7 @@
         "w": 16,
         "h": 9
       },
-      "description": "Share of the installs per day. grafana.com changed over time which minor versions it lists separately, so the major versions are better for long time ranges.",
+      "description": "Share of the installs per day in the past 30 days.",
       "datasource": {
         "type": "frser-sqlite-datasource",
         "uid": "${datasource}"
@@ -420,7 +422,7 @@
         "w": 8,
         "h": 9
       },
-      "description": "Share of the installs on the latest day, independent of the selected time range.",
+      "description": "Share of the installs on the latest day.",
       "datasource": {
         "type": "frser-sqlite-datasource",
         "uid": "${datasource}"
@@ -523,7 +525,7 @@
         "w": 24,
         "h": 9
       },
-      "description": "Downloads of the zip files of each GitHub release, in the selected range and in total.",
+      "description": "Downloads of the zip files of each GitHub release, in the past 30 days and in total.",
       "datasource": {
         "type": "frser-sqlite-datasource",
         "uid": "${datasource}"
@@ -536,8 +538,8 @@
             "uid": "${datasource}"
           },
           "queryType": "table",
-          "queryText": "WITH tag_order AS (\n    -- numeric sort key, so that 3.10.0 is newer than 3.9.0\n    SELECT tag, CASE WHEN json_valid(arr) THEN\n        coalesce(json_extract(arr, '$[0]'), 0) * 1000000\n        + coalesce(json_extract(arr, '$[1]'), 0) * 1000\n        + coalesce(json_extract(arr, '$[2]'), 0)\n    ELSE 0 END AS sort_key\n    FROM (SELECT DISTINCT tag, '[' || replace(ltrim(tag, 'v'), '.', ',') || ']' AS arr FROM github_releases_daily)\n)\n, assets AS (\n    SELECT tag, max(total) AS total\n    , sum(CASE WHEN day >= $__from / 1000 AND day <= $__to / 1000 THEN downloads END) AS in_range\n    FROM github_releases_daily GROUP BY tag, asset_name\n)\nSELECT tag AS \"Release\", sum(in_range) AS \"In range\", sum(total) AS \"Total\"\nFROM assets JOIN tag_order USING (tag)\nGROUP BY tag ORDER BY sort_key DESC",
-          "rawQueryText": "WITH tag_order AS (\n    -- numeric sort key, so that 3.10.0 is newer than 3.9.0\n    SELECT tag, CASE WHEN json_valid(arr) THEN\n        coalesce(json_extract(arr, '$[0]'), 0) * 1000000\n        + coalesce(json_extract(arr, '$[1]'), 0) * 1000\n        + coalesce(json_extract(arr, '$[2]'), 0)\n    ELSE 0 END AS sort_key\n    FROM (SELECT DISTINCT tag, '[' || replace(ltrim(tag, 'v'), '.', ',') || ']' AS arr FROM github_releases_daily)\n)\n, assets AS (\n    SELECT tag, max(total) AS total\n    , sum(CASE WHEN day >= $__from / 1000 AND day <= $__to / 1000 THEN downloads END) AS in_range\n    FROM github_releases_daily GROUP BY tag, asset_name\n)\nSELECT tag AS \"Release\", sum(in_range) AS \"In range\", sum(total) AS \"Total\"\nFROM assets JOIN tag_order USING (tag)\nGROUP BY tag ORDER BY sort_key DESC",
+          "queryText": "WITH tag_order AS (\n    -- numeric sort key, so that 3.10.0 is newer than 3.9.0\n    SELECT tag, CASE WHEN json_valid(arr) THEN\n        coalesce(json_extract(arr, '$[0]'), 0) * 1000000\n        + coalesce(json_extract(arr, '$[1]'), 0) * 1000\n        + coalesce(json_extract(arr, '$[2]'), 0)\n    ELSE 0 END AS sort_key\n    FROM (SELECT DISTINCT tag, '[' || replace(ltrim(tag, 'v'), '.', ',') || ']' AS arr FROM github_releases_daily)\n)\n, assets AS (\n    SELECT tag, max(total) AS total\n    , sum(CASE WHEN day >= $__from / 1000 AND day <= $__to / 1000 THEN downloads END) AS in_range\n    FROM github_releases_daily GROUP BY tag, asset_name\n)\nSELECT tag AS \"Release\", sum(in_range) AS \"Last 30 days\", sum(total) AS \"Total\"\nFROM assets JOIN tag_order USING (tag)\nGROUP BY tag ORDER BY sort_key DESC",
+          "rawQueryText": "WITH tag_order AS (\n    -- numeric sort key, so that 3.10.0 is newer than 3.9.0\n    SELECT tag, CASE WHEN json_valid(arr) THEN\n        coalesce(json_extract(arr, '$[0]'), 0) * 1000000\n        + coalesce(json_extract(arr, '$[1]'), 0) * 1000\n        + coalesce(json_extract(arr, '$[2]'), 0)\n    ELSE 0 END AS sort_key\n    FROM (SELECT DISTINCT tag, '[' || replace(ltrim(tag, 'v'), '.', ',') || ']' AS arr FROM github_releases_daily)\n)\n, assets AS (\n    SELECT tag, max(total) AS total\n    , sum(CASE WHEN day >= $__from / 1000 AND day <= $__to / 1000 THEN downloads END) AS in_range\n    FROM github_releases_daily GROUP BY tag, asset_name\n)\nSELECT tag AS \"Release\", sum(in_range) AS \"Last 30 days\", sum(total) AS \"Total\"\nFROM assets JOIN tag_order USING (tag)\nGROUP BY tag ORDER BY sort_key DESC",
           "timeColumns": []
         }
       ],
