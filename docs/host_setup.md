@@ -32,7 +32,8 @@ The commands and their configuration are described in the [README](../README.md)
    - 04:00: `backup_database`
 
    The commands run in that folder, so the database, logs and token files are all found at their defaults.
-5. Verify: run `./build/load_grafana` once by hand, then check `crontab -l` and the log files.
+5. Verify: run `./build/load_grafana` once by hand, then check `crontab -l` and the log files
+   (or the crawler dashboard, see [Dashboards](#dashboards)).
    Running `make configure-cron` twice does not duplicate the entries.
    When moving to a new device, remove the cron jobs from the old one (`crontab -e`) so that only one device writes
    the backup and data.
@@ -49,9 +50,10 @@ Run `make deploy` again. It also updates the database. If the dashboards changed
 - `overview_dashboard.json`: totals, trends, release comparison, GitHub traffic and the age of the latest data.
 - `grafana_dashboard.json`: cumulative and daily Grafana downloads for each version.
 - `github_dashboard.json`: repository views and daily downloads for each GitHub release.
+- `crawler_dashboard.json`: results, durations, errors and log lines of the crawler commands.
 
-They are tested with Grafana 8.5, 11.6 and 12.0. Days are in UTC, and the downloads found by a nightly crawl
-count for the day before.
+They are tested with Grafana 8.5, 11.6 and 12.0 (`crawler_dashboard.json` with 8.5 and 12.4). Days are in UTC, and
+the downloads found by a nightly crawl count for the day before.
 
 To use them, add a data source of the
 [SQLite plugin](https://grafana.com/grafana/plugins/frser-sqlite-datasource/) named **`PluginDB`** that
@@ -63,7 +65,7 @@ the Grafana user `admin` (change `-u admin` if yours has another name) once per 
 were imported before:
 
 ```sh
-for d in overview grafana github; do (echo '{"overwrite":true,"dashboard":'; curl -s https://raw.githubusercontent.com/fr-ser/grafana-plugin-data-crawler/main/dashboards/${d}_dashboard.json; echo '}') | curl -s -u admin -H 'Content-Type: application/json' -d @- http://localhost:3000/api/dashboards/db; echo; done
+for d in overview grafana github crawler; do (echo '{"overwrite":true,"dashboard":'; curl -s https://raw.githubusercontent.com/fr-ser/grafana-plugin-data-crawler/main/dashboards/${d}_dashboard.json; echo '}') | curl -s -u admin -H 'Content-Type: application/json' -d @- http://localhost:3000/api/dashboards/db; echo; done
 ```
 
 ## Deploying with GitHub Actions

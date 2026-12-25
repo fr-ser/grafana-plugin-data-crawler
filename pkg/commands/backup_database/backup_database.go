@@ -7,6 +7,7 @@ import (
 	"github.com/caarlos0/env/v6"
 
 	"grafana-plugin-loader/pkg/backup"
+	"grafana-plugin-loader/pkg/crawler_run"
 	"grafana-plugin-loader/pkg/utils"
 )
 
@@ -40,8 +41,13 @@ func main() {
 		fmt.Println(err)
 		os.Exit(1)
 	}
+	run := crawler_run.New("backup_database", appConfig.DatabaseLocation)
+	logger = run.AttachTo(logger)
 
 	logger.Info("app started")
+	if err = run.Store(); err != nil {
+		logger.Warnf("this run is missing in the monitoring: %v", err)
+	}
 
 	dropboxToken, err := utils.ReadToken(appConfig.DropboxTokenLocation)
 	if err != nil {
@@ -61,6 +67,9 @@ func main() {
 	logger.Info("database uploaded")
 
 	logger.Info("app finished")
+	if err = run.Finish(); err != nil {
+		logger.Warnf("this run is unfinished in the monitoring: %v", err)
+	}
 
 	_ = logger.Sync()
 }

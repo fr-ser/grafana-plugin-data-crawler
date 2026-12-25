@@ -8,6 +8,7 @@ import (
 	"github.com/caarlos0/env/v6"
 	"github.com/google/go-github/v93/github"
 
+	"grafana-plugin-loader/pkg/crawler_run"
 	"grafana-plugin-loader/pkg/database"
 	"grafana-plugin-loader/pkg/github_crawler"
 	"grafana-plugin-loader/pkg/summary"
@@ -45,6 +46,8 @@ func main() {
 		fmt.Println(err)
 		os.Exit(1)
 	}
+	run := crawler_run.New("load_github", appConfig.DatabaseLocation)
+	logger = run.AttachTo(logger)
 
 	logger.Info("app started")
 
@@ -59,6 +62,9 @@ func main() {
 	}
 	if oldVersion != newVersion {
 		logger.Infof("migrated the database from version %d to %d", oldVersion, newVersion)
+	}
+	if err = run.Store(); err != nil {
+		logger.Warnf("this run is missing in the monitoring: %v", err)
 	}
 
 	ctx := context.Background()
@@ -107,6 +113,9 @@ func main() {
 	logger.Info("updated the daily summary")
 
 	logger.Info("app finished")
+	if err = run.Finish(); err != nil {
+		logger.Warnf("this run is unfinished in the monitoring: %v", err)
+	}
 
 	_ = logger.Sync()
 }

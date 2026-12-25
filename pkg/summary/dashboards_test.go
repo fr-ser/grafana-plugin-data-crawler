@@ -18,6 +18,8 @@ func TestDashboardQueries(t *testing.T) {
 		insert(t, db, "INSERT INTO grafana VALUES (?, '1.0.0', ?)", timestamp, i*10)
 		insert(t, db, "INSERT INTO github_releases VALUES (?, 'v1.0.0', 'plugin.zip', ?)", timestamp, i*10)
 		insert(t, db, "INSERT INTO github_traffic_views VALUES (?, 2, 1)", timestamp)
+		insert(t, db, "INSERT INTO crawler_runs VALUES (?, 'load_grafana', ?, 1000, 'success', NULL)", i+1, timestamp)
+		insert(t, db, "INSERT INTO crawler_logs VALUES (?, 1, ?, 'info', 'app started')", i+1, timestamp*1000)
 	}
 	if err := RefreshGrafana(databaseLocation); err != nil {
 		t.Fatalf("Received error: %s", err)
@@ -25,7 +27,10 @@ func TestDashboardQueries(t *testing.T) {
 	if err := RefreshGithubReleases(databaseLocation); err != nil {
 		t.Fatalf("Received error: %s", err)
 	}
-	timeRange := strings.NewReplacer("$__from", "0", "$__to", "864000000")
+	variables := strings.NewReplacer(
+		"$__from", "0", "$__to", "864000000",
+		"${log_command:singlequote}", "'load_grafana'", "${log_level:singlequote}", "'info'",
+	)
 
 	files, _ := filepath.Glob("../../dashboards/*.json")
 	if len(files) == 0 {
@@ -52,7 +57,7 @@ func TestDashboardQueries(t *testing.T) {
 					if target.QueryText != target.RawQueryText {
 						t.Errorf("Expected queryText and rawQueryText to be the same")
 					}
-					if rows := readRows(t, db, timeRange.Replace(target.RawQueryText)); len(rows) == 0 {
+					if rows := readRows(t, db, variables.Replace(target.RawQueryText)); len(rows) == 0 {
 						t.Errorf("Expected the query to return data")
 					}
 				})
