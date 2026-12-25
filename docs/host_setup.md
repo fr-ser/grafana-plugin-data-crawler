@@ -49,7 +49,7 @@ Run `make deploy` again. It also updates the database and the dashboards, unless
 
 - `weekly_dashboard.json`: a short summary for the phone: last run of the crawler, latest plugin versions, and the downloads by
   plugin version and installs by Grafana version of the past 7 days.
-- `overview_dashboard.json`: totals, release comparison, installs by Grafana version and GitHub releases.
+- `overview_dashboard.json`: totals, downloads by release on grafana.com and GitHub, and installs by Grafana version.
 - `over_time_dashboard.json`: downloads and installs by Grafana version in each of the past 12 months.
 - `crawler_dashboard.json`: results, durations, errors and log lines of the crawler commands.
 
