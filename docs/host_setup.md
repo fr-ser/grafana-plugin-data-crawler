@@ -49,9 +49,7 @@ Run `make deploy` again. It also updates the database and the dashboards, unless
 
 - `weekly_dashboard.json`: a short summary for the phone: last run of the crawler, latest plugin versions, and the downloads by
   plugin version and installs by Grafana version of the past 7 days.
-- `overview_dashboard.json`: totals, trends, release comparison, installs by Grafana version, GitHub traffic and the age of the latest data.
-- `grafana_dashboard.json`: cumulative and daily Grafana downloads for each version.
-- `github_dashboard.json`: repository views and daily downloads for each GitHub release.
+- `overview_dashboard.json`: totals, trends, release comparison, installs by Grafana version, and GitHub traffic and releases.
 - `crawler_dashboard.json`: results, durations, errors and log lines of the crawler commands.
 
 They are tested with Grafana 8.5, 11.6 and 12.0 (`crawler_dashboard.json` and `weekly_dashboard.json` with 8.5 and 12.4). Days are in UTC, and
@@ -140,8 +138,7 @@ The crawler itself needs little memory (`load_grafana` peaks at about 16 MB), bu
 ### Version
 
 Grafana 12.4 is recommended: of the versions still receiving patches in December 2026, it needed the least memory.
-Memory in MB while running the queries of the Grafana and GitHub dashboards (measured before the overview dashboard
-was added):
+Memory in MB while running the queries of two dashboards that were since merged into the overview dashboard:
 
 | Version | Default settings | Settings below |
 | ------- | ---------------- | -------------- |

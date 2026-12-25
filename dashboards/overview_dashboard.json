@@ -1231,29 +1231,16 @@
       }
     },
     {
-      "id": 16,
-      "title": "Crawler",
-      "type": "row",
+      "id": 22,
+      "title": "Downloads by GitHub Release",
+      "type": "table",
       "gridPos": {
         "x": 0,
         "y": 61,
         "w": 24,
-        "h": 1
+        "h": 9
       },
-      "collapsed": false,
-      "panels": []
-    },
-    {
-      "id": 17,
-      "title": "Age of the Latest Data",
-      "type": "stat",
-      "gridPos": {
-        "x": 0,
-        "y": 62,
-        "w": 24,
-        "h": 4
-      },
-      "description": "The crawler runs once a day, so downloads and releases should be less than a day old. Orange: at least one missed run, red: at least two. The views are stored per day (from midnight) and are allowed to be two days older.",
+      "description": "Downloads of the zip files of each GitHub release, in the selected range and in total.",
       "datasource": {
         "type": "frser-sqlite-datasource",
         "uid": "${datasource}"
@@ -1266,81 +1253,38 @@
             "uid": "${datasource}"
           },
           "queryType": "table",
-          "queryText": "SELECT\n    (SELECT strftime('%s', 'now') - max(last_crawl) FROM grafana_daily) AS \"Grafana downloads\"\n    , (SELECT strftime('%s', 'now') - max(last_crawl) FROM github_releases_daily) AS \"GitHub releases\"\n    , (SELECT strftime('%s', 'now') - max(timestamp) FROM github_traffic_views) AS \"GitHub views\"",
-          "rawQueryText": "SELECT\n    (SELECT strftime('%s', 'now') - max(last_crawl) FROM grafana_daily) AS \"Grafana downloads\"\n    , (SELECT strftime('%s', 'now') - max(last_crawl) FROM github_releases_daily) AS \"GitHub releases\"\n    , (SELECT strftime('%s', 'now') - max(timestamp) FROM github_traffic_views) AS \"GitHub views\"",
+          "queryText": "WITH tag_order AS (\n    -- numeric sort key, so that 3.10.0 is newer than 3.9.0\n    SELECT tag, CASE WHEN json_valid(arr) THEN\n        coalesce(json_extract(arr, '$[0]'), 0) * 1000000\n        + coalesce(json_extract(arr, '$[1]'), 0) * 1000\n        + coalesce(json_extract(arr, '$[2]'), 0)\n    ELSE 0 END AS sort_key\n    FROM (SELECT DISTINCT tag, '[' || replace(ltrim(tag, 'v'), '.', ',') || ']' AS arr FROM github_releases_daily)\n)\n, assets AS (\n    SELECT tag, max(total) AS total\n    , sum(CASE WHEN day >= $__from / 1000 AND day <= $__to / 1000 THEN downloads END) AS in_range\n    FROM github_releases_daily GROUP BY tag, asset_name\n)\nSELECT tag AS \"Release\", sum(in_range) AS \"In range\", sum(total) AS \"Total\"\nFROM assets JOIN tag_order USING (tag)\nGROUP BY tag ORDER BY sort_key DESC",
+          "rawQueryText": "WITH tag_order AS (\n    -- numeric sort key, so that 3.10.0 is newer than 3.9.0\n    SELECT tag, CASE WHEN json_valid(arr) THEN\n        coalesce(json_extract(arr, '$[0]'), 0) * 1000000\n        + coalesce(json_extract(arr, '$[1]'), 0) * 1000\n        + coalesce(json_extract(arr, '$[2]'), 0)\n    ELSE 0 END AS sort_key\n    FROM (SELECT DISTINCT tag, '[' || replace(ltrim(tag, 'v'), '.', ',') || ']' AS arr FROM github_releases_daily)\n)\n, assets AS (\n    SELECT tag, max(total) AS total\n    , sum(CASE WHEN day >= $__from / 1000 AND day <= $__to / 1000 THEN downloads END) AS in_range\n    FROM github_releases_daily GROUP BY tag, asset_name\n)\nSELECT tag AS \"Release\", sum(in_range) AS \"In range\", sum(total) AS \"Total\"\nFROM assets JOIN tag_order USING (tag)\nGROUP BY tag ORDER BY sort_key DESC",
           "timeColumns": []
         }
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "s",
-          "color": {
-            "mode": "thresholds"
-          },
-          "noValue": "n/a",
-          "decimals": 1,
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              },
-              {
-                "color": "orange",
-                "value": 93600
-              },
-              {
-                "color": "red",
-                "value": 180000
-              }
-            ]
+          "unit": "locale",
+          "noValue": "-",
+          "custom": {
+            "align": "right",
+            "minWidth": 80
           }
         },
         "overrides": [
           {
             "matcher": {
               "id": "byName",
-              "options": "GitHub views"
+              "options": "Release"
             },
             "properties": [
               {
-                "id": "thresholds",
-                "value": {
-                  "mode": "absolute",
-                  "steps": [
-                    {
-                      "color": "green",
-                      "value": null
-                    },
-                    {
-                      "color": "orange",
-                      "value": 266400
-                    },
-                    {
-                      "color": "red",
-                      "value": 352800
-                    }
-                  ]
-                }
+                "id": "custom.align",
+                "value": "left"
               }
             ]
           }
         ]
       },
       "options": {
-        "colorMode": "value",
-        "graphMode": "none",
-        "justifyMode": "auto",
-        "orientation": "auto",
-        "textMode": "auto",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "/.*/",
-          "values": false
-        }
+        "showHeader": true,
+        "cellHeight": "sm"
       }
     }
   ]
