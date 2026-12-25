@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"go.uber.org/zap"
@@ -20,8 +21,15 @@ const (
 	statusFailed  = "failed"
 )
 
-// keepRunsFor limits the size of the history
-const keepRunsFor = 365 * 24 * time.Hour
+// The limits of the history. Normally only the age matters (a year has about 1,100 runs with 6,000 lines). The others
+// guarantee that it stays below about 20 MB, even if a command logs in an endless loop or is started all the time.
+const (
+	keepRunsFor     = 365 * 24 * time.Hour
+	maxRuns         = 5000
+	maxLines        = 20000
+	maxLinesPerRun  = 1000
+	maxMessageBytes = 500 // much longer lines need an additional page (4 KB) each
+)
 
 // Run is a single execution of a command
 type Run struct {
@@ -31,7 +39,7 @@ type Run struct {
 
 	db      *sql.DB // nil until the run is stored
 	id      int64
-	line    int
+	line    int             // number of the last line
 	pending []zapcore.Entry // logged before the run was stored
 }
 
@@ -87,19 +95,33 @@ func (r *Run) Store() (err error) {
 		}
 	}
 
-	oldest := r.startedAt.Add(-keepRunsFor).Unix()
-	_, err = tx.Exec("DELETE FROM crawler_logs WHERE run_id IN (SELECT id FROM crawler_runs WHERE timestamp < ?)", oldest)
-	if err != nil {
-		return fmt.Errorf("error deleting old log lines: %w", err)
+	if err = deleteOldRuns(tx, r.startedAt); err != nil {
+		return err
 	}
-	if _, err = tx.Exec("DELETE FROM crawler_runs WHERE timestamp < ?", oldest); err != nil {
-		return fmt.Errorf("error deleting old runs: %w", err)
-	}
-
 	if err = tx.Commit(); err != nil {
 		return fmt.Errorf("error committing the run: %w", err)
 	}
-	r.db, r.id, r.line, r.pending = db, id, len(r.pending), nil
+	r.db, r.id, r.pending = db, id, nil
+	return nil
+}
+
+func deleteOldRuns(tx *sql.Tx, now time.Time) error {
+	_, err := tx.Exec(
+		`DELETE FROM crawler_runs WHERE timestamp < ?
+		OR id <= (SELECT id FROM crawler_runs ORDER BY id DESC LIMIT 1 OFFSET ?)`,
+		now.Add(-keepRunsFor).Unix(), maxRuns,
+	)
+	if err != nil {
+		return fmt.Errorf("error deleting old runs: %w", err)
+	}
+	_, err = tx.Exec(
+		`DELETE FROM crawler_logs WHERE run_id NOT IN (SELECT id FROM crawler_runs)
+		OR run_id <= (SELECT run_id FROM crawler_logs ORDER BY run_id DESC, line DESC LIMIT 1 OFFSET ?)`,
+		maxLines,
+	)
+	if err != nil {
+		return fmt.Errorf("error deleting old log lines: %w", err)
+	}
 	return nil
 }
 
@@ -123,6 +145,17 @@ func (r *Run) finish(status string, message *string) error {
 }
 
 func (r *Run) log(entry zapcore.Entry) error {
+	if entry.Level < zapcore.FatalLevel { // the reason of a failure is always stored
+		if r.line >= maxLinesPerRun {
+			return nil
+		}
+		if r.line == maxLinesPerRun-1 {
+			entry.Message = "too many lines, the next ones are only in the log file"
+		}
+	}
+	entry.Message = shorten(entry.Message)
+	r.line++
+
 	if r.db == nil {
 		r.pending = append(r.pending, entry)
 		if entry.Level < zapcore.FatalLevel {
@@ -135,12 +168,19 @@ func (r *Run) log(entry zapcore.Entry) error {
 		return r.finish(statusFailed, &entry.Message)
 	}
 
-	r.line++
 	err := insertLine(r.db, r.id, r.line, entry)
 	if entry.Level >= zapcore.FatalLevel {
 		err = errors.Join(err, r.finish(statusFailed, &entry.Message))
 	}
 	return err
+}
+
+func shorten(message string) string {
+	if len(message) <= maxMessageBytes {
+		return message
+	}
+	// the cut can be in the middle of a character
+	return strings.ToValidUTF8(message[:maxMessageBytes], "") + "..."
 }
 
 type executor interface {

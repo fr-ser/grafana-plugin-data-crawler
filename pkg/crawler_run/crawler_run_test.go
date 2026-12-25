@@ -136,3 +136,45 @@ func TestOldRunsAreDeleted(t *testing.T) {
 	assertString(t, db, "SELECT group_concat(id) FROM crawler_runs", "2,3")
 	assertString(t, db, "SELECT group_concat(run_id) FROM crawler_logs", "2")
 }
+
+func TestTheHistoryIsLimited(t *testing.T) {
+	db, databaseLocation := testutils.CreateDatabase(t)
+	_, err := db.Exec(
+		`WITH RECURSIVE numbers AS (SELECT 1 AS i UNION ALL SELECT i + 1 FROM numbers WHERE i < ?1)
+		INSERT INTO crawler_runs SELECT i, 'load_grafana', ?2, 1, 'success', NULL FROM numbers;
+		INSERT INTO crawler_logs SELECT id, line, 0, 'info', 'line'
+		FROM crawler_runs, (SELECT 1 AS line UNION SELECT 2 UNION SELECT 3 UNION SELECT 4 UNION SELECT 5)`,
+		maxRuns+10, time.Now().Unix(),
+	)
+	if err != nil {
+		t.Fatalf("Received error: %s", err)
+	}
+
+	if err := New("load_grafana", databaseLocation).Store(); err != nil {
+		t.Fatalf("Received error: %s", err)
+	}
+
+	assertString(t, db, "SELECT count(*) || ' ' || max(id) FROM crawler_runs", "5000 5011")
+	assertString(t, db, "SELECT count(*) || ' ' || max(run_id) FROM crawler_logs", "20000 5010")
+}
+
+func TestASingleRunIsLimited(t *testing.T) {
+	db, databaseLocation := testutils.CreateDatabase(t)
+	run := New("load_grafana", databaseLocation)
+	logger := createLogger(run, zap.InfoLevel)
+	if err := run.Store(); err != nil {
+		t.Fatalf("Received error: %s", err)
+	}
+
+	for range maxLinesPerRun + 10 {
+		logger.Info(strings.Repeat("ä", maxMessageBytes))
+	}
+	logFatal(t, logger, "x"+strings.Repeat("ä", maxMessageBytes))
+
+	assertString(t, db, "SELECT count(*) FROM crawler_logs", "1001")
+	assertString(t, db, "SELECT message FROM crawler_logs WHERE line = 1000",
+		"too many lines, the next ones are only in the log file")
+	assertString(t, db, "SELECT message FROM crawler_logs WHERE line = 1", strings.Repeat("ä", 250)+"...")
+	// the last character is removed, as only the half of it fits
+	assertString(t, db, "SELECT error FROM crawler_runs", "x"+strings.Repeat("ä", 249)+"...")
+}

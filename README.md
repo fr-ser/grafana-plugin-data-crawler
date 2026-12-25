@@ -70,7 +70,9 @@ shows. The code is in `pkg/crawler_run/`.
 
 - The `status` of a run is `running`, `success` or `failed` (with the `error`). A run that was killed, e.g. by a power
   cut, stays at `running`. The dashboard shows it as aborted after an hour.
-- Runs are deleted after a year, together with their log lines.
+- Runs are deleted after a year, together with their log lines. That is about 0.3 MB in total. There are also hard limits,
+  which keep the history below about 20 MB if something goes wrong: 5,000 runs, 20,000 log lines, 1,000 lines per run and
+  500 bytes per message. The log files are not affected by them.
 - If a run cannot be stored, the command continues. The log files contain everything in any case, so check them if a run
   is missing in the dashboard, e.g. because the database is damaged or a command could not start.
 - The backup is uploaded while `backup_database` is running, so the last run in the uploaded database is unfinished.
