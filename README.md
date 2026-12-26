@@ -133,26 +133,11 @@ The token files are listed in `.gitignore` and must never be committed.
 
 ### Dropbox login
 
-Dropbox access tokens are only valid for a few hours, so `backup_database` requests a new one for every backup.
-The refresh token it needs for that does not expire unless it is revoked, so this is a one-time setup:
-
-1. Open an app in the [Dropbox app console](https://www.dropbox.com/developers/apps) or create one ("Scoped access", "App folder").
-2. Enable the permission `files.content.write` in the tab "Permissions" and submit it. This has to happen before the login,
-   as a refresh token only has the permissions from the time of its login.
-3. Run `make dropbox-login`. It asks for the app key and secret (in the tab "Settings"), prints a link to allow the access,
-   asks for the code that Dropbox shows afterwards and creates `./.dropbox_token`.
+`make dropbox-login` creates `./.dropbox_token`. It asks for the key and secret of a Dropbox app, which needs the permission
+`files.content.write` before the login. This is only needed once, as the refresh token in the file does not expire.
 
 [How to get a Dropbox refresh token for a server app](https://gist.github.com/fr-ser/bf34fdc2ca83a05618d12080d059d0cb)
-describes the same steps without `make dropbox-login` and helps with errors. To use its result, create `./.dropbox_token` by hand
-(only `files.content.write` is needed for the backup):
-
-```json
-{
-  "app_key": "<DROPBOX_CLIENT_ID>",
-  "app_secret": "<DROPBOX_CLIENT_SECRET>",
-  "refresh_token": "<DROPBOX_REFRESH_TOKEN>"
-}
-```
+describes how to create the app and helps with errors.
 
 ## Development
 
@@ -192,7 +177,7 @@ There is no `make` target to run the backup; use `go run ./pkg/commands/backup_d
 ## Host setup
 
 [docs/host_setup.md](docs/host_setup.md) describes how to deploy the crawler to a device (by hand or with GitHub Actions),
-load the dashboards into Grafana, handle Wi-Fi crashes and run Grafana on a Raspberry Pi Zero 2.
+load the dashboards into Grafana and run Grafana on a Raspberry Pi Zero 2.
 
 ## License
 
