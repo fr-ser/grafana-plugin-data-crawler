@@ -17,11 +17,11 @@ The commands and their configuration are described in the [README](../README.md)
 
 1. Run `make deploy`.
    It builds the executables for the Raspberry Pi Zero and copies them (renamed without the `_linux_arm5` suffix,
-   as the cron jobs expect), the `dashboards/` and the `Makefile` to `~/$(HOST_DIR)` on the device.
+   as the cron jobs expect), the `dashboards/`, `alerting/` and the `Makefile` to `~/$(HOST_DIR)` on the device.
    Afterwards it creates or updates the database on the device with `migrate_database`.
    The installed files are only replaced after all of them have arrived, so if the connection is lost, just run it again.
    Without `make`, do the same manually: run `make build`, copy the `build/*_linux_arm5` files to a `build/` folder
-   on the device and rename them, and copy `dashboards/` and the `Makefile` next to it.
+   on the device and rename them, and copy `dashboards/`, `alerting/` and the `Makefile` next to it.
 2. Copy the token files (`.grafana_token`, `.github_token`, `.dropbox_token`) next to the `build/` folder on the device.
    They are not part of the repository, see [Tokens](../README.md#tokens) for how to create them.
 3. If the data of an existing installation should be kept, copy its `plugin.db` into the folder, replacing the
@@ -77,6 +77,37 @@ About `make configure-grafana`:
   exported JSON (not the variant for sharing externally) into `dashboards/`, with the `uid` and `title` of the original.
 - If a dashboard does not change, check `journalctl -u grafana-server`. Grafana keeps the old version of a dashboard if
   it cannot read the file.
+
+## Alert for failed runs
+
+`alerting/failed_runs.json` is a Grafana alert rule that also serves as a test for the alerting of the SQLite plugin. It fires
+for every command with a failed run in the past 24 hours, including runs that were aborted (still `running` after an hour).
+Grafana checks it every 5 minutes, and it goes back to normal by itself when the failure is older than a day.
+
+To add it to the Grafana on the device, after a `make deploy`:
+
+1. Remove `enabled = false` from `[unified_alerting]` in `/etc/grafana/grafana.ini`, if it was set to
+   [save memory](#settings). Grafana needs more memory with alerting.
+2. Find the UID of the data source `PluginDB`: open it in Grafana (Connections > Data sources), it is the last part of
+   the address. The name does not work here.
+3. Run `make configure-grafana-alert DATASOURCE_UID=<uid>` in `~/$(HOST_DIR)`. It creates
+   `/etc/grafana/provisioning/alerting/plugin-data-crawler.json` and restarts Grafana. Run it again after changes to the rule.
+
+The alert is then listed under Alerting > Alert rules. To also get a message, set up a contact point and select it in the
+default notification policy, as Grafana 12.4 does not send alerts anywhere by default.
+
+To see the alert fire, make a run fail on purpose, e.g. with a token file that does not exist. This does not load any data:
+
+```sh
+GITHUB_TOKEN=./missing ./build/load_github
+```
+
+Grafana keeps the rule when the file is deleted. To remove it, replace the content of the file with this, restart Grafana
+and delete the file afterwards:
+
+```json
+{ "apiVersion": 1, "deleteRules": [{ "orgId": 1, "uid": "crawler-failed-runs" }] }
+```
 
 ## Deploying with GitHub Actions
 

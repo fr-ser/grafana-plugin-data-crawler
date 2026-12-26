@@ -71,6 +71,12 @@ configure-grafana:
 	echo "$$grafana_dashboards_config" | sudo tee $(grafana_provisioning)/dashboards/plugin-data-crawler.yaml
 	sudo systemctl restart grafana-server
 
+#: Add the alert for failed runs to the Grafana server on this machine (needs sudo and DATASOURCE_UID=<UID of the data source>)
+configure-grafana-alert:
+	@test -n "$(DATASOURCE_UID)" || { echo "DATASOURCE_UID is missing, see docs/host_setup.md"; exit 1; }
+	sed 's/DATASOURCE_UID/$(DATASOURCE_UID)/' alerting/failed_runs.json | sudo tee $(grafana_provisioning)/alerting/plugin-data-crawler.json
+	sudo systemctl restart grafana-server
+
 #: Create the database or update it to the latest version (locally)
 migrate-db:
 	go run ./pkg/commands/migrate_database
@@ -105,20 +111,22 @@ ssh:
 
 # stop after about 30 seconds without an answer from the host instead of waiting for minutes
 ssh_options = -o ConnectTimeout=30 -o ServerAliveInterval=10 -o ServerAliveCountMax=3
-files_to_deploy = $(addsuffix _linux_arm5,$(addprefix build/,$(commands_to_build))) Makefile dashboards
+files_to_deploy = $(addsuffix _linux_arm5,$(addprefix build/,$(commands_to_build))) Makefile dashboards alerting
 
 # Everything uses a single connection, as every additional login can fail.
 # The files are unpacked to the folder .deploy first, so that an interrupted copy does not break the installation.
 # The dashboards come last, as they need the updated database. The folder is replaced to also remove deleted dashboards.
-#: Build for the raspberry and copy executables, dashboards and Makefile to the host (tokens/DB are not copied), then update its database
+#: Build for the raspberry and copy executables, dashboards, alert and Makefile to the host (tokens/DB are not copied), then update its database
 deploy: build-raspberry
 	tar -czf - $(files_to_deploy) | ssh $(ssh_options) $(HOST_USER)@$(HOST_IP) 'set -e; \
 		mkdir -p $(HOST_DIR)/build $(HOST_DIR)/.deploy; \
 		cd $(HOST_DIR); \
-		rm -rf .deploy/dashboards; \
+		rm -rf .deploy/dashboards .deploy/alerting; \
 		tar -xzf - -C .deploy; \
 		for c in $(commands_to_build); do mv -f .deploy/build/$${c}_linux_arm5 build/$$c; done; \
 		mv -f .deploy/Makefile .; \
+		rm -rf alerting; \
+		mv .deploy/alerting .; \
 		echo "copied all files"; \
 		./build/migrate_database; \
 		rm -rf dashboards; \
