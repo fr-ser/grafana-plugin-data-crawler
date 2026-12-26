@@ -23,7 +23,7 @@ The commands and their configuration are described in the [README](../README.md)
    Without `make`, do the same manually: run `make build`, copy the `build/*_linux_arm5` files to a `build/` folder
    on the device and rename them, and copy `dashboards/` and the `Makefile` next to it.
 2. Copy the token files (`.grafana_token`, `.github_token`, `.dropbox_token`) next to the `build/` folder on the device.
-   They are not part of the repository.
+   They are not part of the repository, see [Tokens](../README.md#tokens) for how to create them.
 3. If the data of an existing installation should be kept, copy its `plugin.db` into the folder, replacing the
    empty one. The next step updates it to the latest version.
 4. Run `make deploy-install` (or `make install-configure` in the folder on the device).

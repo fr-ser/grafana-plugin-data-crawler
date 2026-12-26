@@ -44,6 +44,10 @@ run-load-grafana:
 run-load-github:
 	go run ./pkg/commands/load_github/load_github.go
 
+#: Create the file with the Dropbox credentials for the backup (asks for the app key and secret of a Dropbox app)
+dropbox-login:
+	go run ./pkg/dropbox_login
+
 #: Add the commands to the crontab
 configure-cron:
 	(crontab -l ; echo "0 3 * * * cd $${PWD} && ./build/load_grafana") | sort - | uniq - | crontab -
