@@ -1,12 +1,22 @@
 package github_crawler
 
 import (
+	"context"
 	"fmt"
 
 	"github.com/google/go-github/v93/github"
 
 	"grafana-plugin-loader/pkg/database"
 )
+
+// GetTrafficViews returns the page views of the past 14 days. The client needs a token with access to the repository.
+func GetTrafficViews(ctx context.Context, client *github.Client) ([]*github.TrafficData, error) {
+	traffic, _, err := client.Repositories.ListTrafficViews(ctx, repositoryOwner, repositoryName, nil)
+	if err != nil {
+		return nil, fmt.Errorf("error during traffic view retrieval: %w", err)
+	}
+	return traffic.Views, nil
+}
 
 // StoreTrafficViews stores page views from Github in the SQLite database
 func StoreTrafficViews(views []*github.TrafficData, databaseLocation string) error {

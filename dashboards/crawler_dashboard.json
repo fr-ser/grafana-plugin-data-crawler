@@ -44,7 +44,7 @@
         "name": "log_command",
         "label": "Log: command",
         "type": "custom",
-        "query": "load_grafana,load_github,backup_database,migrate_database",
+        "query": "load_grafana_downloads,load_grafana_installs,load_github_releases,load_github_traffic,backup_database,migrate_database",
         "current": {
           "selected": true,
           "text": [
@@ -62,13 +62,23 @@
           },
           {
             "selected": false,
-            "text": "load_grafana",
-            "value": "load_grafana"
+            "text": "load_grafana_downloads",
+            "value": "load_grafana_downloads"
           },
           {
             "selected": false,
-            "text": "load_github",
-            "value": "load_github"
+            "text": "load_grafana_installs",
+            "value": "load_grafana_installs"
+          },
+          {
+            "selected": false,
+            "text": "load_github_releases",
+            "value": "load_github_releases"
+          },
+          {
+            "selected": false,
+            "text": "load_github_traffic",
+            "value": "load_github_traffic"
           },
           {
             "selected": false,
@@ -148,7 +158,7 @@
         "x": 0,
         "y": 0,
         "w": 16,
-        "h": 4
+        "h": 6
       },
       "description": "The commands run once a day. Orange: at least one missed or failed run, red: at least two.",
       "datasource": {
@@ -163,8 +173,8 @@
             "uid": "${datasource}"
           },
           "queryType": "table",
-          "queryText": "SELECT\n    strftime('%s', 'now') - max(CASE WHEN command = 'load_grafana' THEN timestamp END) AS load_grafana\n    , strftime('%s', 'now') - max(CASE WHEN command = 'load_github' THEN timestamp END) AS load_github\n    , strftime('%s', 'now') - max(CASE WHEN command = 'backup_database' THEN timestamp END) AS backup_database\nFROM crawler_runs WHERE status = 'success'",
-          "rawQueryText": "SELECT\n    strftime('%s', 'now') - max(CASE WHEN command = 'load_grafana' THEN timestamp END) AS load_grafana\n    , strftime('%s', 'now') - max(CASE WHEN command = 'load_github' THEN timestamp END) AS load_github\n    , strftime('%s', 'now') - max(CASE WHEN command = 'backup_database' THEN timestamp END) AS backup_database\nFROM crawler_runs WHERE status = 'success'",
+          "queryText": "SELECT\n    strftime('%s', 'now') - max(CASE WHEN command = 'load_grafana_downloads' THEN timestamp END) AS load_grafana_downloads\n    , strftime('%s', 'now') - max(CASE WHEN command = 'load_grafana_installs' THEN timestamp END) AS load_grafana_installs\n    , strftime('%s', 'now') - max(CASE WHEN command = 'load_github_releases' THEN timestamp END) AS load_github_releases\n    , strftime('%s', 'now') - max(CASE WHEN command = 'load_github_traffic' THEN timestamp END) AS load_github_traffic\n    , strftime('%s', 'now') - max(CASE WHEN command = 'backup_database' THEN timestamp END) AS backup_database\nFROM crawler_runs WHERE status = 'success'",
+          "rawQueryText": "SELECT\n    strftime('%s', 'now') - max(CASE WHEN command = 'load_grafana_downloads' THEN timestamp END) AS load_grafana_downloads\n    , strftime('%s', 'now') - max(CASE WHEN command = 'load_grafana_installs' THEN timestamp END) AS load_grafana_installs\n    , strftime('%s', 'now') - max(CASE WHEN command = 'load_github_releases' THEN timestamp END) AS load_github_releases\n    , strftime('%s', 'now') - max(CASE WHEN command = 'load_github_traffic' THEN timestamp END) AS load_github_traffic\n    , strftime('%s', 'now') - max(CASE WHEN command = 'backup_database' THEN timestamp END) AS backup_database\nFROM crawler_runs WHERE status = 'success'",
           "timeColumns": []
         }
       ],
@@ -200,7 +210,7 @@
         "colorMode": "value",
         "graphMode": "none",
         "justifyMode": "auto",
-        "orientation": "auto",
+        "orientation": "horizontal",
         "textMode": "auto",
         "reduceOptions": {
           "calcs": [
@@ -219,7 +229,7 @@
         "x": 16,
         "y": 0,
         "w": 4,
-        "h": 4
+        "h": 6
       },
       "description": "All runs in the selected time range, including the ones that were started by hand.",
       "datasource": {
@@ -272,7 +282,7 @@
         "x": 20,
         "y": 0,
         "w": 4,
-        "h": 4
+        "h": 6
       },
       "description": "Runs that failed or were aborted, i.e. did not finish within an hour.",
       "datasource": {
@@ -335,7 +345,7 @@
       "type": "status-history",
       "gridPos": {
         "x": 0,
-        "y": 4,
+        "y": 6,
         "w": 24,
         "h": 6
       },
@@ -352,8 +362,8 @@
             "uid": "${datasource}"
           },
           "queryType": "table",
-          "queryText": "WITH last_runs AS (\n    SELECT timestamp / 86400 * 86400 AS day, command, max(id) AS id\n    FROM crawler_runs WHERE timestamp >= $__from / 1000 AND timestamp <= $__to / 1000\n    GROUP BY 1, 2\n)\nSELECT day\n    , max(CASE WHEN r.command = 'load_grafana' THEN CASE WHEN status = 'running' AND timestamp < strftime('%s', 'now') - 3600 THEN 'aborted' ELSE status END END) AS load_grafana\n    , max(CASE WHEN r.command = 'load_github' THEN CASE WHEN status = 'running' AND timestamp < strftime('%s', 'now') - 3600 THEN 'aborted' ELSE status END END) AS load_github\n    , max(CASE WHEN r.command = 'backup_database' THEN CASE WHEN status = 'running' AND timestamp < strftime('%s', 'now') - 3600 THEN 'aborted' ELSE status END END) AS backup_database\nFROM last_runs JOIN crawler_runs r USING (id)\nGROUP BY day ORDER BY day",
-          "rawQueryText": "WITH last_runs AS (\n    SELECT timestamp / 86400 * 86400 AS day, command, max(id) AS id\n    FROM crawler_runs WHERE timestamp >= $__from / 1000 AND timestamp <= $__to / 1000\n    GROUP BY 1, 2\n)\nSELECT day\n    , max(CASE WHEN r.command = 'load_grafana' THEN CASE WHEN status = 'running' AND timestamp < strftime('%s', 'now') - 3600 THEN 'aborted' ELSE status END END) AS load_grafana\n    , max(CASE WHEN r.command = 'load_github' THEN CASE WHEN status = 'running' AND timestamp < strftime('%s', 'now') - 3600 THEN 'aborted' ELSE status END END) AS load_github\n    , max(CASE WHEN r.command = 'backup_database' THEN CASE WHEN status = 'running' AND timestamp < strftime('%s', 'now') - 3600 THEN 'aborted' ELSE status END END) AS backup_database\nFROM last_runs JOIN crawler_runs r USING (id)\nGROUP BY day ORDER BY day",
+          "queryText": "WITH last_runs AS (\n    SELECT timestamp / 86400 * 86400 AS day, command, max(id) AS id\n    FROM crawler_runs WHERE timestamp >= $__from / 1000 AND timestamp <= $__to / 1000\n    GROUP BY 1, 2\n)\nSELECT day\n    , max(CASE WHEN r.command = 'load_grafana_downloads' THEN CASE WHEN status = 'running' AND timestamp < strftime('%s', 'now') - 3600 THEN 'aborted' ELSE status END END) AS load_grafana_downloads\n    , max(CASE WHEN r.command = 'load_grafana_installs' THEN CASE WHEN status = 'running' AND timestamp < strftime('%s', 'now') - 3600 THEN 'aborted' ELSE status END END) AS load_grafana_installs\n    , max(CASE WHEN r.command = 'load_github_releases' THEN CASE WHEN status = 'running' AND timestamp < strftime('%s', 'now') - 3600 THEN 'aborted' ELSE status END END) AS load_github_releases\n    , max(CASE WHEN r.command = 'load_github_traffic' THEN CASE WHEN status = 'running' AND timestamp < strftime('%s', 'now') - 3600 THEN 'aborted' ELSE status END END) AS load_github_traffic\n    , max(CASE WHEN r.command = 'backup_database' THEN CASE WHEN status = 'running' AND timestamp < strftime('%s', 'now') - 3600 THEN 'aborted' ELSE status END END) AS backup_database\nFROM last_runs JOIN crawler_runs r USING (id)\nGROUP BY day ORDER BY day",
+          "rawQueryText": "WITH last_runs AS (\n    SELECT timestamp / 86400 * 86400 AS day, command, max(id) AS id\n    FROM crawler_runs WHERE timestamp >= $__from / 1000 AND timestamp <= $__to / 1000\n    GROUP BY 1, 2\n)\nSELECT day\n    , max(CASE WHEN r.command = 'load_grafana_downloads' THEN CASE WHEN status = 'running' AND timestamp < strftime('%s', 'now') - 3600 THEN 'aborted' ELSE status END END) AS load_grafana_downloads\n    , max(CASE WHEN r.command = 'load_grafana_installs' THEN CASE WHEN status = 'running' AND timestamp < strftime('%s', 'now') - 3600 THEN 'aborted' ELSE status END END) AS load_grafana_installs\n    , max(CASE WHEN r.command = 'load_github_releases' THEN CASE WHEN status = 'running' AND timestamp < strftime('%s', 'now') - 3600 THEN 'aborted' ELSE status END END) AS load_github_releases\n    , max(CASE WHEN r.command = 'load_github_traffic' THEN CASE WHEN status = 'running' AND timestamp < strftime('%s', 'now') - 3600 THEN 'aborted' ELSE status END END) AS load_github_traffic\n    , max(CASE WHEN r.command = 'backup_database' THEN CASE WHEN status = 'running' AND timestamp < strftime('%s', 'now') - 3600 THEN 'aborted' ELSE status END END) AS backup_database\nFROM last_runs JOIN crawler_runs r USING (id)\nGROUP BY day ORDER BY day",
           "timeColumns": [
             "day"
           ]
@@ -428,7 +438,7 @@
       "type": "timeseries",
       "gridPos": {
         "x": 0,
-        "y": 10,
+        "y": 12,
         "w": 24,
         "h": 8
       },
@@ -445,8 +455,8 @@
             "uid": "${datasource}"
           },
           "queryType": "time series",
-          "queryText": "SELECT timestamp, command, duration_ms\nFROM crawler_runs WHERE timestamp >= $__from / 1000 AND timestamp <= $__to / 1000\nAND status = 'success' AND command IN ('load_grafana', 'load_github', 'backup_database')\nORDER BY timestamp",
-          "rawQueryText": "SELECT timestamp, command, duration_ms\nFROM crawler_runs WHERE timestamp >= $__from / 1000 AND timestamp <= $__to / 1000\nAND status = 'success' AND command IN ('load_grafana', 'load_github', 'backup_database')\nORDER BY timestamp",
+          "queryText": "SELECT timestamp, command, duration_ms\nFROM crawler_runs WHERE timestamp >= $__from / 1000 AND timestamp <= $__to / 1000\nAND status = 'success' AND command IN ('load_grafana_downloads', 'load_grafana_installs', 'load_github_releases', 'load_github_traffic', 'backup_database')\nORDER BY timestamp",
+          "rawQueryText": "SELECT timestamp, command, duration_ms\nFROM crawler_runs WHERE timestamp >= $__from / 1000 AND timestamp <= $__to / 1000\nAND status = 'success' AND command IN ('load_grafana_downloads', 'load_grafana_installs', 'load_github_releases', 'load_github_traffic', 'backup_database')\nORDER BY timestamp",
           "timeColumns": [
             "timestamp"
           ]
@@ -473,7 +483,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "load_grafana"
+              "options": "load_grafana_downloads"
             },
             "properties": [
               {
@@ -488,7 +498,22 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "load_github"
+              "options": "load_grafana_installs"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#8a63d2"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "load_github_releases"
             },
             "properties": [
               {
@@ -496,6 +521,21 @@
                 "value": {
                   "mode": "fixed",
                   "fixedColor": "#d95926"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "load_github_traffic"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#c9a227"
                 }
               }
             ]
@@ -536,7 +576,7 @@
       "type": "table",
       "gridPos": {
         "x": 0,
-        "y": 18,
+        "y": 20,
         "w": 24,
         "h": 9
       },
@@ -592,7 +632,7 @@
             "properties": [
               {
                 "id": "custom.width",
-                "value": 136
+                "value": 188
               }
             ]
           },
@@ -697,7 +737,7 @@
       "type": "logs",
       "gridPos": {
         "x": 0,
-        "y": 27,
+        "y": 29,
         "w": 24,
         "h": 14
       },

@@ -22,10 +22,10 @@ They are rebuilt after each run, so never change them by hand. `pkg/summary/summ
 The data comes from the API behind the
 [plugin statistics](https://grafana.com/orgs/frser/plugin-stats/frser-sqlite-datasource) on grafana.com and starts in April 2025.
 
-- The API is not documented. If it changes, `load_grafana` fails, but only after the downloads were stored.
+- The API is not documented. If it changes, `load grafana installs` fails, which does not affect the downloads.
 - The numbers are about three times the real installs, as grafana.com adds up several counts per day (mostly three). They
   jump on days with more or fewer counts. The shares of the versions are not affected.
-- The growth of the installs is only correct while the usual number of counts stays the same. `load_grafana` checks this for
+- The growth of the installs is only correct while the usual number of counts stays the same. `load grafana installs` checks this for
   the past 14 days and fails if it changed. In this case adjust `installsFactor` in `pkg/grafana/installs_factor.go` and the
   panel "Growth of Active Installs", which would show a jump.
 - The versions are named as on grafana.com, e.g. `13-4`, `11` or `below-8`. Which minor versions are listed separately has
@@ -33,11 +33,11 @@ The data comes from the API behind the
 
 ## Migrations
 
-`make deploy`, `load_grafana` and `load_github` apply pending migrations automatically, all in one transaction.
-Commands that are older than the database refuse to load data into it.
+`make deploy` and all `load` commands apply pending migrations automatically, all in one transaction.
+Executables that are older than the database refuse to load data into it.
 
 **To change the tables**, add a file with the next number, e.g. `0005_add_country.sql`. Never change a migration that was
 already deployed, as it does not run again.
 
 **To go back**, stop the cron jobs, replace `plugin.db` with the copy `plugin.db.backup-v<old version>` and deploy the previous
-version of the commands. The copy is made before existing data is migrated and is not deleted automatically.
+version of the executable. The copy is made before existing data is migrated and is not deleted automatically.
