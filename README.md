@@ -141,6 +141,18 @@ The refresh token it needs for that does not expire unless it is revoked, so thi
 3. Run `make dropbox-login`. It asks for the app key and secret (in the tab "Settings"), prints a link to allow the access,
    asks for the code that Dropbox shows afterwards and creates `./.dropbox_token`.
 
+[How to get a Dropbox refresh token for a server app](https://gist.github.com/fr-ser/bf34fdc2ca83a05618d12080d059d0cb)
+describes the same steps without `make dropbox-login` and helps with errors. To use its result, create `./.dropbox_token` by hand
+(only `files.content.write` is needed for the backup):
+
+```json
+{
+  "app_key": "<DROPBOX_CLIENT_ID>",
+  "app_secret": "<DROPBOX_CLIENT_SECRET>",
+  "refresh_token": "<DROPBOX_REFRESH_TOKEN>"
+}
+```
+
 ## Development
 
 `make` is used as a task runner. Run `make help` to see the available commands or check the `Makefile`.
