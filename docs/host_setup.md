@@ -17,11 +17,11 @@ The commands and their configuration are described in the [README](../README.md)
 
 1. Run `make deploy`.
    It builds the executables for the Raspberry Pi Zero and copies them (renamed without the `_linux_arm5` suffix,
-   as the cron jobs expect), the `dashboards/` and the `Makefile` to `~/$(HOST_DIR)` on the device.
+   as the cron jobs expect), the `dashboards/`, `grafana/` and the `Makefile` to `~/$(HOST_DIR)` on the device.
    Afterwards it creates or updates the database on the device with `migrate_database`.
    The installed files are only replaced after all of them have arrived, so if the connection is lost, just run it again.
    Without `make`, do the same manually: run `make build`, copy the `build/*_linux_arm5` files to a `build/` folder
-   on the device and rename them, and copy `dashboards/` and the `Makefile` next to it.
+   on the device and rename them, and copy `dashboards/`, `grafana/` and the `Makefile` next to it.
 2. Copy the token files (`.grafana_token`, `.github_token`, `.dropbox_token`) next to the `build/` folder on the device.
    They are not part of the repository, see [Tokens](../README.md#tokens) for how to create them.
 3. If the data of an existing installation should be kept, copy its `plugin.db` into the folder, replacing the
@@ -40,8 +40,9 @@ The commands and their configuration are described in the [README](../README.md)
 
 ### Updates
 
-Run `make deploy` again. It also updates the database and the dashboards, unless the dashboards were imported by hand
-(see [Dashboards](#dashboards)).
+Run `make deploy` again. It also updates the database, the dashboards and the Grafana configuration, unless the dashboards
+were imported by hand (see [Dashboards](#dashboards)). Grafana only restarts if its configuration changed
+or it is not running.
 
 ## Dashboards
 
@@ -56,27 +57,60 @@ Run `make deploy` again. It also updates the database and the dashboards, unless
 
 They are tested with Grafana 12.4. Days are in UTC, and the downloads found by a nightly crawl count for the day before.
 
-To use them, add a data source of the
-[SQLite plugin](https://grafana.com/grafana/plugins/frser-sqlite-datasource/) named **`PluginDB`** that
-points to the database (the dashboards select that name by default, another one can be picked at the top, except in the weekly summary),
-then load the dashboards in one of these ways:
+They need the [SQLite plugin](https://grafana.com/grafana/plugins/frser-sqlite-datasource/) and a data source of it named
+**`PluginDB`** (the dashboards select that name by default, another one can be picked at the top, except in the weekly summary).
+There are two ways to set them up:
 
 - **Grafana runs on the same device as the crawler**: run `make configure-grafana` once in `~/$(HOST_DIR)` on the device,
-  after the first `make deploy`. It needs `sudo` and restarts Grafana. From then on Grafana loads the dashboards from the
-  folder `dashboards/`, which every `make deploy` updates. Changes appear within about a minute. The `grafana` user needs
+  after the first `make deploy`. It needs `sudo` and restarts Grafana. It applies the [settings](#settings) and adds the
+  data source and the [alert](#alert-for-failed-runs). From then on Grafana loads the dashboards from the folder
+  `dashboards/`, which every `make deploy` updates. Changes appear within about a minute. The `grafana` user needs
   [access to the folder](#access-to-the-database).
-- **Grafana runs somewhere else**: import the JSON files by hand (Dashboards > New > Import), also after every change.
+- **Grafana runs somewhere else**: add the data source by hand and point it to the database. Then import the JSON files
+  (Dashboards > New > Import), also after every change.
 
 About `make configure-grafana`:
 
-- It creates `/etc/grafana/provisioning/dashboards/plugin-data-crawler.yaml`. When that file is deleted, Grafana removes
-  the dashboards at its next start.
+- It copies the files from `grafana/` to `/etc/grafana/provisioning/` and `/etc/systemd/system/grafana-server.service.d/`,
+  all named `plugin-data-crawler`. It does not change `grafana.ini`. `make deploy` runs it again if these files
+  changed or Grafana is not running. This needs `sudo` without a password. Otherwise the
+  deployment only prints a reminder to run it by hand.
+- When the file in `/etc/grafana/provisioning/dashboards/` is deleted, Grafana removes the dashboards at its next start.
+- The data source points to the `plugin.db` in the folder and cannot be changed in Grafana. An existing data source named
+  `PluginDB` is replaced, including its settings. As its UID changes to `PluginDB`, own dashboards and alerts that use the old
+  UID have to be changed to the new one.
 - Dashboards that were imported by hand before are replaced, including changes that were made in Grafana. Export them
   first if they should be kept.
 - The dashboards cannot be saved in Grafana anymore. To change one, save a copy in Grafana, edit it there and put its
   exported JSON (not the variant for sharing externally) into `dashboards/`, with the `uid` and `title` of the original.
 - If a dashboard does not change, check `journalctl -u grafana-server`. Grafana keeps the old version of a dashboard if
   it cannot read the file.
+
+## Alert for failed runs
+
+`grafana/provisioning/alerting/plugin-data-crawler.json` is a Grafana alert rule that also serves as a test for the alerting
+of the SQLite plugin. It fires for every command with a failed run in the past 24 hours, including runs that were aborted (still `running` after an hour).
+Grafana checks it every hour, and it goes back to normal by itself when the failure is older than a day.
+
+`make configure-grafana` adds it together with the [dashboards](#dashboards).
+
+The alert is then listed under Alerting > Alert rules. To also get a message, set up a contact point and select it in the
+default notification policy, as Grafana 12.4 does not send alerts anywhere by default.
+
+To see the alert fire, make a run fail on purpose, e.g. with a token file that does not exist. This does not load any data.
+It can take up to an hour until Grafana notices it:
+
+```sh
+GITHUB_TOKEN=./missing ./build/load_github
+```
+
+Grafana keeps the rule when its file is deleted. To remove it, replace the content of
+`/etc/grafana/provisioning/alerting/plugin-data-crawler.json` with this, restart Grafana
+and delete the file afterwards:
+
+```json
+{ "apiVersion": 1, "deleteRules": [{ "orgId": 1, "uid": "crawler-failed-runs" }] }
+```
 
 ## Deploying with GitHub Actions
 
@@ -166,46 +200,29 @@ sudo apt install ./grafana_12.4.18_arm64.deb
 sudo grafana-cli plugins install frser-sqlite-datasource
 ```
 
-After applying the settings below, `sudo systemctl enable --now grafana-server` starts Grafana now and on every boot.
+`sudo systemctl enable grafana-server` starts Grafana on every boot. `make configure-grafana` applies the settings below and
+starts it now.
 
 Grafana's apt repository is not needed for this. If it is configured, `apt upgrade` updates to the newest version, i.e.
 13 or later. Without it there are no automatic updates, so install new 12.4 patch releases the same way.
 
 ### Settings
 
-In `/etc/grafana/grafana.ini` (merge them into the sections that already exist):
+`make configure-grafana` applies the settings in `grafana/grafana-server.conf`, together with the
+[data source and dashboards](#dashboards). They are environment variables of the Grafana service, which take precedence over
+`/etc/grafana/grafana.ini`. Other settings, e.g. the domain or the mail server, still belong in `grafana.ini`.
+
+Only for Grafana 13, also add this to the section `[plugins]` in `grafana.ini`:
 
 ```ini
-[plugins]
-preinstall_disabled = true
-# only needed for Grafana 13
 disable_plugins = cloudwatch,elasticsearch,grafana-azure-monitor-datasource,grafana-postgresql-datasource,grafana-pyroscope-datasource,influxdb,jaeger,loki,mssql,mysql,opentsdb,prometheus,stackdriver,tempo,zipkin
-
-[unified_alerting]
-enabled = false
-
-[live]
-max_connections = 0
-
-[server]
-enable_gzip = true
 ```
-
-Run `sudo systemctl edit grafana-server` and add:
-
-```ini
-[Service]
-Environment=GOGC=50 GOMEMLIMIT=150MiB
-ProtectHome=read-only
-```
-
-Then restart Grafana with `sudo systemctl restart grafana-server`.
 
 | Setting                    | Why                                                                                                                                                                                                                      |
 | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `preinstall_disabled`      | Grafana otherwise downloads and loads extra apps (e.g. for exploring logs, traces and profiles) that the dashboards do not use.                                                                                              |
 | `disable_plugins`          | Grafana 13.4 starts 15 bundled data sources as separate processes, even when they are unused. This is the most important setting for 13.4. Remove a data source from the list if you use it.                                |
-| `unified_alerting.enabled` | Stops the alerting engine from running in the background. Leave this out if you use Grafana alerts.                                                                                                                      |
+| `unified_alerting.enabled` | Needed for the [alert](#alert-for-failed-runs). It was off when the table above was measured, but turning it on made no measurable difference with 12.4.18.                                                              |
 | `live.max_connections`     | Turns off Grafana Live (streaming updates to the browser). The data changes once a day, so it is not needed.                                                                                                             |
 | `GOGC=50`                  | Makes the Go garbage collector run more often (default: 100), trading some CPU time for less memory.                                                                                                                     |
 | `GOMEMLIMIT=150MiB`        | Makes the garbage collector work harder when a Go process gets close to this size. It is a soft limit: Grafana is not stopped when it needs more. It applies to Grafana and to each plugin process separately.             |

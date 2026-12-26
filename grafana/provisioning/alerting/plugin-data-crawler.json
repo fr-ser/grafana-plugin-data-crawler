@@ -1,0 +1,49 @@
+{
+  "apiVersion": 1,
+  "groups": [
+    {
+      "orgId": 1,
+      "name": "crawler",
+      "folder": "Plugin Data Crawler",
+      "interval": "1h",
+      "rules": [
+        {
+          "uid": "crawler-failed-runs",
+          "title": "Failed crawler run",
+          "condition": "B",
+          "for": "0s",
+          "noDataState": "NoData",
+          "execErrState": "Error",
+          "annotations": {
+            "summary": "{{ .Labels.command }} failed in the past 24 hours",
+            "description": "The dashboard \"Crawler Monitoring\" shows the error."
+          },
+          "data": [
+            {
+              "refId": "A",
+              "datasourceUid": "PluginDB",
+              "relativeTimeRange": { "from": 86400, "to": 0 },
+              "model": {
+                "refId": "A",
+                "queryType": "table",
+                "queryText": "SELECT command, sum(\n    timestamp >= strftime('%s', 'now') - 86400\n    AND (status = 'failed' OR (status = 'running' AND timestamp < strftime('%s', 'now') - 3600))\n) AS failed_runs\nFROM crawler_runs GROUP BY command",
+                "rawQueryText": "SELECT command, sum(\n    timestamp >= strftime('%s', 'now') - 86400\n    AND (status = 'failed' OR (status = 'running' AND timestamp < strftime('%s', 'now') - 3600))\n) AS failed_runs\nFROM crawler_runs GROUP BY command",
+                "timeColumns": []
+              }
+            },
+            {
+              "refId": "B",
+              "datasourceUid": "__expr__",
+              "model": {
+                "refId": "B",
+                "type": "threshold",
+                "expression": "A",
+                "conditions": [{ "evaluator": { "type": "gt", "params": [0] } }]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
