@@ -117,28 +117,17 @@ Grafana keeps the rule when its file is deleted. To remove it, replace the conte
 ### Telegram
 
 The alert sends a message when a command failed, repeats it once a day while it keeps failing, and sends another one when there
-was no failure for a day. Without the following setup Grafana only shows the alert.
+was no failure for a day. This needs the token of a Telegram bot and the ID of the chat. Without them Grafana only shows the
+alert.
 
-1. In Telegram, open a chat with [@BotFather](https://t.me/BotFather), send `/newbot` and follow the questions. It answers
-   with the token of the new bot, e.g. `123456789:AAE...`. Everybody with the token can control the bot.
-2. Open the chat with the new bot (BotFather links it) and send it any message, as bots cannot start a chat.
-3. Open `https://api.telegram.org/bot<TOKEN>/getUpdates` in the browser. Replace `<TOKEN>` including the brackets, but keep
-   the `bot` in front of it, e.g. `https://api.telegram.org/bot123456789:AAE.../getUpdates`. The chat ID is the `id` after
-   `"chat"`, e.g. `987654321` in `"chat":{"id":987654321,"first_name":...}`.
-   - `"result":[]`: the bot has no message yet. Send it another one and reload the page.
-   - `"error_code":404`: the address is wrong, e.g. `bot` is missing.
-   - `"error_code":401`: the token is wrong.
-4. To check both values, open `https://api.telegram.org/bot<TOKEN>/sendMessage?chat_id=<CHAT_ID>&text=test`. The bot sends
-   you the message "test".
-5. Add the values as secrets `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` for the
-   [deployment with GitHub Actions](#deploying-with-github-actions) and deploy.
+Add them as secrets `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` for the
+[deployment with GitHub Actions](#deploying-with-github-actions) and deploy. Without GitHub Actions, create a file
+`.telegram_token` next to the `Makefile` before running `make deploy`:
 
-   Without GitHub Actions, create a file `.telegram_token` next to the `Makefile` before running `make deploy`:
-
-   ```sh
-   TELEGRAM_BOT_TOKEN=<TOKEN>
-   TELEGRAM_CHAT_ID=<CHAT_ID>
-   ```
+```sh
+TELEGRAM_BOT_TOKEN=<TOKEN>
+TELEGRAM_CHAT_ID=<CHAT_ID>
+```
 
 The deployment copies the values to `.telegram_token` on the device and to the configuration of Grafana. Removing the secrets
 does not remove them there. To stop the messages, delete `.telegram_token` on the device and deploy again.
