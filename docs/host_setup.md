@@ -82,7 +82,7 @@ About `make configure-grafana`:
 
 `alerting/failed_runs.json` is a Grafana alert rule that also serves as a test for the alerting of the SQLite plugin. It fires
 for every command with a failed run in the past 24 hours, including runs that were aborted (still `running` after an hour).
-Grafana checks it every 5 minutes, and it goes back to normal by itself when the failure is older than a day.
+Grafana checks it every hour, and it goes back to normal by itself when the failure is older than a day.
 
 To add it to the Grafana on the device, after a `make deploy`:
 
@@ -96,7 +96,8 @@ To add it to the Grafana on the device, after a `make deploy`:
 The alert is then listed under Alerting > Alert rules. To also get a message, set up a contact point and select it in the
 default notification policy, as Grafana 12.4 does not send alerts anywhere by default.
 
-To see the alert fire, make a run fail on purpose, e.g. with a token file that does not exist. This does not load any data:
+To see the alert fire, make a run fail on purpose, e.g. with a token file that does not exist. This does not load any data.
+It can take up to an hour until Grafana notices it:
 
 ```sh
 GITHUB_TOKEN=./missing ./build/load_github

@@ -5,7 +5,7 @@
       "orgId": 1,
       "name": "crawler",
       "folder": "Plugin Data Crawler",
-      "interval": "5m",
+      "interval": "1h",
       "rules": [
         {
           "uid": "crawler-failed-runs",
