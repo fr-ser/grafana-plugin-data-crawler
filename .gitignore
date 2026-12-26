@@ -7,6 +7,7 @@ plugin.db.backup-v*
 .github_token
 .grafana_token
 .dropbox_token
+.telegram_token
 
 # local environment variables, e.g. the address of the host
 .env

@@ -73,7 +73,7 @@ About `make configure-grafana`:
 
 - It copies the files from `grafana/` to `/etc/grafana/provisioning/` and `/etc/systemd/system/grafana-server.service.d/`,
   all named `plugin-data-crawler`. It does not change `grafana.ini`. `make deploy` runs it again if these files
-  changed or Grafana is not running. This needs `sudo` without a password. Otherwise the
+  changed or Grafana is not running, and fails if Grafana does not start. This needs `sudo` without a password. Otherwise the
   deployment only prints a reminder to run it by hand.
 - When the file in `/etc/grafana/provisioning/dashboards/` is deleted, Grafana removes the dashboards at its next start.
 - The data source points to the `plugin.db` in the folder and cannot be changed in Grafana. An existing data source named
@@ -94,8 +94,7 @@ Grafana checks it every hour, and it goes back to normal by itself when the fail
 
 `make configure-grafana` adds it together with the [dashboards](#dashboards).
 
-The alert is then listed under Alerting > Alert rules. To also get a message, set up a contact point and select it in the
-default notification policy, as Grafana 12.4 does not send alerts anywhere by default.
+The alert is then listed under Alerting > Alert rules. It is sent to [Telegram](#telegram), if that is set up.
 
 To see the alert fire, make a run fail on purpose, e.g. with a token file that does not exist. This does not load any data.
 It can take up to an hour until Grafana notices it:
@@ -105,12 +104,44 @@ GITHUB_TOKEN=./missing ./build/load_github
 ```
 
 Grafana keeps the rule when its file is deleted. To remove it, replace the content of
-`/etc/grafana/provisioning/alerting/plugin-data-crawler.json` with this, restart Grafana
-and delete the file afterwards:
+`/etc/grafana/provisioning/alerting/plugin-data-crawler.json` with this, restart Grafana and delete the file afterwards:
 
 ```json
-{ "apiVersion": 1, "deleteRules": [{ "orgId": 1, "uid": "crawler-failed-runs" }] }
+{
+  "apiVersion": 1,
+  "deleteRules": [{ "orgId": 1, "uid": "crawler-failed-runs" }],
+  "deleteContactPoints": [{ "orgId": 1, "uid": "crawler-telegram" }]
+}
 ```
+
+### Telegram
+
+The alert sends a message when a command failed, repeats it once a day while it keeps failing, and sends another one when there
+was no failure for a day. Without the following setup Grafana only shows the alert.
+
+1. In Telegram, open a chat with [@BotFather](https://t.me/BotFather), send `/newbot` and follow the questions. It answers
+   with the token of the new bot, e.g. `123456789:AAE...`. Everybody with the token can control the bot.
+2. Open the chat with the new bot (BotFather links it) and send it any message, as bots cannot start a chat.
+3. Open `https://api.telegram.org/bot<TOKEN>/getUpdates` in the browser. Replace `<TOKEN>` including the brackets, but keep
+   the `bot` in front of it, e.g. `https://api.telegram.org/bot123456789:AAE.../getUpdates`. The chat ID is the `id` after
+   `"chat"`, e.g. `987654321` in `"chat":{"id":987654321,"first_name":...}`.
+   - `"result":[]`: the bot has no message yet. Send it another one and reload the page.
+   - `"error_code":404`: the address is wrong, e.g. `bot` is missing.
+   - `"error_code":401`: the token is wrong.
+4. To check both values, open `https://api.telegram.org/bot<TOKEN>/sendMessage?chat_id=<CHAT_ID>&text=test`. The bot sends
+   you the message "test".
+5. Add the values as secrets `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` for the
+   [deployment with GitHub Actions](#deploying-with-github-actions) and deploy.
+
+   Without GitHub Actions, create a file `.telegram_token` next to the `Makefile` before running `make deploy`:
+
+   ```sh
+   TELEGRAM_BOT_TOKEN=<TOKEN>
+   TELEGRAM_CHAT_ID=<CHAT_ID>
+   ```
+
+The deployment copies the values to `.telegram_token` on the device and to the configuration of Grafana. Removing the secrets
+does not remove them there. To stop the messages, delete `.telegram_token` on the device and deploy again.
 
 ## Deploying with GitHub Actions
 
@@ -141,6 +172,8 @@ It updates an existing installation, so do the [first deployment](#deployment) b
    | `HOST_IP`         | Public address or host name of the device                                            |
    | `HOST_USER`       | User on the device                                                                   |
    | `HOST_DIR`        | Folder of the installation, relative to the home folder                              |
+   | `TELEGRAM_BOT_TOKEN` | Optional, for the alerts in [Telegram](#telegram)                                 |
+   | `TELEGRAM_CHAT_ID`   | Optional, for the alerts in [Telegram](#telegram)                                 |
 
 ## Wi-Fi crashes
 
@@ -239,7 +272,7 @@ as home folders can be closed to other users. With the crawler in `~/$(HOST_DIR)
 
 ```sh
 chmod o+x ~
-chmod 600 ~/<HOST_DIR>/.grafana_token ~/<HOST_DIR>/.github_token ~/<HOST_DIR>/.dropbox_token
+chmod 600 ~/<HOST_DIR>/.*_token
 ```
 
 The first command lets other users pass through the home folder without listing its content. They can then open files

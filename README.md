@@ -87,7 +87,7 @@ shows. The code is in `pkg/crawler_run/`.
 
 - The `status` of a run is `running`, `success` or `failed` (with the `error`). A run that was killed, e.g. by a power
   cut, stays at `running`. The dashboard shows it as aborted after an hour.
-- An optional [Grafana alert](docs/host_setup.md#alert-for-failed-runs) reports failed runs.
+- An optional [Grafana alert](docs/host_setup.md#alert-for-failed-runs) reports failed runs, also in Telegram.
 - Runs are deleted after a year, together with their log lines. That is about 0.3 MB in total. There are also hard limits,
   which keep the history below about 20 MB if something goes wrong: 5,000 runs, 20,000 log lines, 1,000 lines per run and
   500 bytes per message. The log files are not affected by them.
