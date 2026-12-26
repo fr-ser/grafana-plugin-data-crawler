@@ -59,6 +59,11 @@ The code is in `pkg/grafana/installs.go`.
 - grafana.com counts the active installs several times a day (mostly three times) and adds up the results. The numbers are
   therefore about three times the real installs, and jump on days with more or fewer counts. The shares of the versions are
   not affected.
+- The growth of the installs is only correct as long as the usual number of counts stays the same. After storing the data,
+  `load_grafana` therefore checks the past 14 days and fails if it is not three anymore. The number of counts is the greatest
+  common divisor of the installs of a day, as the same result is added up most of the time. If the change is permanent,
+  adjust `installsFactor` in `pkg/grafana/installs_factor.go` and the panel "Growth of Active Installs", which would
+  otherwise show a jump.
 - The versions are stored as grafana.com names them, e.g. `13-4`, `11` or `below-8`. Which minor versions are listed
   separately has changed over time.
 
