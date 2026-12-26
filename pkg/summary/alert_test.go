@@ -28,7 +28,7 @@ func TestFailedRunsAlert(t *testing.T) {
 		insert(t, db, "INSERT INTO crawler_runs (command, timestamp, status) VALUES (?, ?, ?)", run.command, now-run.age, run.status)
 	}
 
-	content, err := os.ReadFile("../../alerting/failed_runs.json")
+	content, err := os.ReadFile("../../grafana/provisioning/alerting/plugin-data-crawler.json")
 	if err != nil {
 		t.Fatalf("Received error: %s", err)
 	}

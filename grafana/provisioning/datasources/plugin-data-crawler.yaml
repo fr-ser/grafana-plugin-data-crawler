@@ -1,0 +1,16 @@
+apiVersion: 1
+
+# The alert needs a fixed UID. Grafana does not start if a data source with this name exists with another UID, e.g. because
+# it was added by hand. Therefore it is deleted and created again at every start.
+deleteDatasources:
+  - name: PluginDB
+    orgId: 1
+
+datasources:
+  - name: PluginDB
+    uid: PluginDB
+    type: frser-sqlite-datasource
+    access: proxy
+    jsonData:
+      # make configure-grafana replaces CRAWLER_DIR
+      path: "CRAWLER_DIR/plugin.db"

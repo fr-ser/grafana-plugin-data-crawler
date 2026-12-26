@@ -55,39 +55,17 @@ configure-cron:
 	(crontab -l ; echo "0 4 * * * cd $${PWD} && ./build/backup_database") | sort - | uniq - | crontab -
 
 grafana_provisioning = /etc/grafana/provisioning
-# The alert needs a fixed UID. Grafana does not start if a data source with this name exists with another UID, e.g. because it
-# was added by hand. Therefore it is deleted and created again at every start.
-define grafana_datasource_config
-apiVersion: 1
-deleteDatasources:
-  - name: PluginDB
-    orgId: 1
-datasources:
-  - name: PluginDB
-    uid: PluginDB
-    type: frser-sqlite-datasource
-    access: proxy
-    jsonData:
-      path: "$(CURDIR)/plugin.db"
-endef
-export grafana_datasource_config
+grafana_service_settings = /etc/systemd/system/grafana-server.service.d
+grafana_provisioning_files = datasources/plugin-data-crawler.yaml dashboards/plugin-data-crawler.yaml alerting/plugin-data-crawler.json
 
-define grafana_dashboards_config
-apiVersion: 1
-providers:
-  - name: plugin-data-crawler
-    type: file
-    updateIntervalSeconds: 60
-    options:
-      path: "$(CURDIR)/dashboards"
-endef
-export grafana_dashboards_config
-
-#: Add the data source, the dashboards and the alert of this folder to the Grafana server on this machine (needs sudo)
+#: Set up the Grafana server on this machine: settings, data source, dashboards and alert of this folder (needs sudo)
 configure-grafana:
-	echo "$$grafana_datasource_config" | sudo tee $(grafana_provisioning)/datasources/plugin-data-crawler.yaml
-	echo "$$grafana_dashboards_config" | sudo tee $(grafana_provisioning)/dashboards/plugin-data-crawler.yaml
-	sudo install -m 644 alerting/failed_runs.json $(grafana_provisioning)/alerting/plugin-data-crawler.json
+	for f in $(grafana_provisioning_files); do \
+		sed 's#CRAWLER_DIR#$(CURDIR)#' grafana/provisioning/$$f | sudo tee $(grafana_provisioning)/$$f >/dev/null || exit 1; \
+	done
+	sudo mkdir -p $(grafana_service_settings)
+	sudo install -m 644 grafana/grafana-server.conf $(grafana_service_settings)/plugin-data-crawler.conf
+	sudo systemctl daemon-reload
 	sudo systemctl restart grafana-server
 
 #: Create the database or update it to the latest version (locally)
@@ -124,22 +102,22 @@ ssh:
 
 # stop after about 30 seconds without an answer from the host instead of waiting for minutes
 ssh_options = -o ConnectTimeout=30 -o ServerAliveInterval=10 -o ServerAliveCountMax=3
-files_to_deploy = $(addsuffix _linux_arm5,$(addprefix build/,$(commands_to_build))) Makefile dashboards alerting
+files_to_deploy = $(addsuffix _linux_arm5,$(addprefix build/,$(commands_to_build))) Makefile dashboards grafana
 
 # Everything uses a single connection, as every additional login can fail.
 # The files are unpacked to the folder .deploy first, so that an interrupted copy does not break the installation.
 # The dashboards come last, as they need the updated database. The folder is replaced to also remove deleted dashboards.
-#: Build for the raspberry and copy executables, dashboards, alert and Makefile to the host (tokens/DB are not copied), then update its database
+#: Build for the raspberry and copy executables, dashboards, Grafana configuration and Makefile to the host (tokens/DB are not copied), then update its database
 deploy: build-raspberry
 	tar -czf - $(files_to_deploy) | ssh $(ssh_options) $(HOST_USER)@$(HOST_IP) 'set -e; \
 		mkdir -p $(HOST_DIR)/build $(HOST_DIR)/.deploy; \
 		cd $(HOST_DIR); \
-		rm -rf .deploy/dashboards .deploy/alerting; \
+		rm -rf .deploy/dashboards .deploy/grafana; \
 		tar -xzf - -C .deploy; \
 		for c in $(commands_to_build); do mv -f .deploy/build/$${c}_linux_arm5 build/$$c; done; \
 		mv -f .deploy/Makefile .; \
-		rm -rf alerting; \
-		mv .deploy/alerting .; \
+		rm -rf grafana; \
+		mv .deploy/grafana .; \
 		echo "copied all files"; \
 		./build/migrate_database; \
 		rm -rf dashboards; \
