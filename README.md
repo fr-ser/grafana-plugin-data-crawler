@@ -15,85 +15,24 @@ The project consists of four independent commands (in `pkg/commands/`):
 
 | Command           | What it does                                                                                                                                                                                                        |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `load_grafana`    | Downloads the total downloads per plugin version from the [Grafana API](https://grafana.com/api/plugins/frser-sqlite-datasource/versions) and appends them to the `grafana` table. Also loads the [installs by Grafana version](#installs-by-grafana-version) into `grafana_installs`, if there is a token. |
+| `load_grafana`    | Downloads the total downloads per plugin version from the [Grafana API](https://grafana.com/api/plugins/frser-sqlite-datasource/versions) and appends them to the `grafana` table. Also loads the [installs by Grafana version](docs/database.md#installs-by-grafana-version) into `grafana_installs`, if there is a token. |
 | `load_github`     | Downloads data for the [grafana-sqlite-datasource](https://github.com/fr-ser/grafana-sqlite-datasource) repository: the daily page views of the last 14 days (`github_traffic_views`, updated in place per day) and the download counts of all release assets (`github_releases`, appended). |
 | `backup_database` | Checks the database for consistency (`PRAGMA quick_check`) and uploads it to Dropbox as `/backup/plugin.db`, replacing the previous backup.                                                                       |
-| `migrate_database` | Creates the database or updates it to the latest version (see [Migrations](#migrations)) and rebuilds the daily summaries.                                                                                       |
+| `migrate_database` | Creates the database or updates it to the latest version (see [Migrations](docs/database.md#migrations)) and rebuilds the daily summaries.                                                                                       |
 
 The plugin and repository names are currently hardcoded in `pkg/grafana/grafana.go` and
 `pkg/commands/load_github/load_github.go`.
 
-### Database tables
+### Database
 
-The tables are defined by the [migrations](#migrations):
-
-| Table                  | Columns                                                          | Notes                                    |
-| ---------------------- | ---------------------------------------------------------------- | ---------------------------------------- |
-| `grafana`              | `timestamp INTEGER, version TEXT, downloads INTEGER`             | one row per version and run              |
-| `grafana_installs`     | `day INTEGER, grafana_version TEXT, installs INTEGER`            | one row per day and version of Grafana, see [below](#installs-by-grafana-version) |
-| `github_traffic_views` | `timestamp INTEGER PRIMARY KEY, count INTEGER, uniques INTEGER`  | one row per day (timestamp of the day)   |
-| `github_releases`      | `timestamp INTEGER, tag TEXT, asset_name TEXT, downloads INTEGER` | one row per release asset and run        |
-| `grafana_daily`         | `day, version, total, downloads, last_crawl`                    | summary of `grafana`, one row per version and day |
-| `github_releases_daily` | `day, tag, asset_name, total, downloads, last_crawl`            | summary of the `.zip` files in `github_releases`, one row per asset and day |
-| `crawler_runs`          | `id, command, timestamp, duration_ms, status, error`            | one row per run of a command, see [Monitoring](#monitoring) |
-| `crawler_logs`          | `run_id, line, timestamp_ms, level, message`                    | the log lines of the runs                |
-
-All timestamps are Unix timestamps in seconds, except for `timestamp_ms` (milliseconds).
-The crawled download counts are totals.
-
-The daily downloads are the difference between the totals of two days. Calculating them needs the whole history, which
-is slow on a Raspberry Pi when every panel of a dashboard does it. The `*_daily` tables therefore contain the result.
-`load_grafana` and `load_github` rebuild them from the crawled data after each run, so they never have to be
-changed by hand. The details are described in `pkg/summary/summary.go`.
-
-### Installs by Grafana version
-
-The [plugin statistics](https://grafana.com/orgs/frser/plugin-stats/frser-sqlite-datasource) in the grafana.com account
-show which versions of Grafana the plugin is installed on. `load_grafana` loads this data from the API behind that page.
-The code is in `pkg/grafana/installs.go`.
-
-- The API is not documented, so it can change at any time. The run fails in this case, but only after the downloads were
-  stored.
-- The first run loads the whole history (since April 2025). Later runs load the days since the last stored one and the
-  7 days before it again. The current day (UTC) is incomplete and therefore skipped.
-- grafana.com counts the active installs several times a day (mostly three times) and adds up the results. The numbers are
-  therefore about three times the real installs, and jump on days with more or fewer counts. The shares of the versions are
-  not affected.
-- The versions are stored as grafana.com names them, e.g. `13-4`, `11` or `below-8`. Which minor versions are listed
-  separately has changed over time.
-
-### Migrations
-
-Changes to the tables are numbered SQL files in `pkg/database/migrations/`, which are part of the built executables.
-The database stores the number of the last applied migration (`PRAGMA user_version`).
-
-`migrate_database` applies the pending ones. `make deploy` runs it on the device, and `load_grafana` and `load_github`
-also do it when they start, so a forgotten migration does not stop the crawling.
-
-- All pending migrations run in one transaction: if one fails, the database stays as it was.
-- Before existing data is migrated, a copy is saved as `plugin.db.backup-v<old version>` next to the database.
-  To go back, stop the cron jobs, replace `plugin.db` with the copy and deploy the previous version of the commands.
-  The copies are not deleted automatically.
-- Commands that are older than the database refuse to load data into it.
-
-To change the tables, add a file with the next number, e.g. `0005_add_country.sql`. Never change a migration that was
-already deployed, as it does not run again. The tests check the numbering and that all dashboard queries work
-with the latest tables.
+[docs/database.md](docs/database.md) describes the tables, what to know about the data, and how to change the tables or go
+back to an older version.
 
 ### Monitoring
 
-Every command stores its runs and log lines in the database, which the dashboard `dashboards/crawler_dashboard.json`
-shows. The code is in `pkg/crawler_run/`.
-
-- The `status` of a run is `running`, `success` or `failed` (with the `error`). A run that was killed, e.g. by a power
-  cut, stays at `running`. The dashboard shows it as aborted after an hour.
-- An optional [Grafana alert](docs/host_setup.md#alert-for-failed-runs) reports failed runs, also in Telegram.
-- Runs are deleted after a year, together with their log lines. That is about 0.3 MB in total. There are also hard limits,
-  which keep the history below about 20 MB if something goes wrong: 5,000 runs, 20,000 log lines, 1,000 lines per run and
-  500 bytes per message. The log files are not affected by them.
-- If a run cannot be stored, the command continues. The log files contain everything in any case, so check them if a run
-  is missing in the dashboard, e.g. because the database is damaged or a command could not start.
-- The backup is uploaded while `backup_database` is running, so the last run in the uploaded database is unfinished.
+Every command stores its runs and log lines in the database, which the dashboard `dashboards/crawler_dashboard.json` shows.
+An optional [Grafana alert](docs/host_setup.md#alert-for-failed-runs) reports failed runs. If a run is missing in the
+dashboard, check the log files, as they do not depend on the database.
 
 ## Configuration
 
