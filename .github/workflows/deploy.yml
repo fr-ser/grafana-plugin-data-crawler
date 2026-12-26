@@ -48,6 +48,15 @@ jobs:
           printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
           printf 'Port %s\n' "${SSH_PORT:-22}" > ~/.ssh/config
 
+      - name: Create the Telegram token file
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          if [ -n "$TELEGRAM_BOT_TOKEN$TELEGRAM_CHAT_ID" ]; then
+            (umask 077 && printf 'TELEGRAM_BOT_TOKEN=%s\nTELEGRAM_CHAT_ID=%s\n' "$TELEGRAM_BOT_TOKEN" "$TELEGRAM_CHAT_ID" > .telegram_token)
+          fi
+
       - run: make deploy
         env:
           HOST_IP: ${{ secrets.HOST_IP }}

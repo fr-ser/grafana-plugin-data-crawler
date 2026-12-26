@@ -1,5 +1,22 @@
 {
   "apiVersion": 1,
+  "contactPoints": [
+    {
+      "orgId": 1,
+      "name": "Plugin Data Crawler",
+      "receivers": [
+        {
+          "uid": "crawler-telegram",
+          "type": "telegram",
+          "settings": {
+            "bottoken": "TELEGRAM_BOT_TOKEN",
+            "chatid": "TELEGRAM_CHAT_ID",
+            "message": "{{ range .Alerts }}{{ if not .Labels.command }}⚠️ The alert for failed crawler runs does not work: {{ .Labels.alertname }}{{ else if eq .Status \"firing\" }}🔴 {{ .Annotations.summary }}{{ else }}🟢 {{ .Labels.command }}: no failed run in the past 24 hours{{ end }}\n{{ end }}"
+          }
+        }
+      ]
+    }
+  ],
   "groups": [
     {
       "orgId": 1,
@@ -14,6 +31,7 @@
           "for": "0s",
           "noDataState": "NoData",
           "execErrState": "Error",
+          "notification_settings": { "receiver": "Plugin Data Crawler", "repeat_interval": "24h" },
           "annotations": {
             "summary": "{{ .Labels.command }} failed in the past 24 hours",
             "description": "The dashboard \"Crawler Monitoring\" shows the error."
