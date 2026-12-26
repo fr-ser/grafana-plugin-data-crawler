@@ -2,10 +2,10 @@
 
 [![CI](https://github.com/fr-ser/grafana-plugin-data-crawler/actions/workflows/ci_cd.yml/badge.svg)](https://github.com/fr-ser/grafana-plugin-data-crawler/actions/workflows/ci_cd.yml)
 
-A small hobby project that collects download and traffic numbers for the
+A small hobby project, mainly to test the
 [frser-sqlite-datasource](https://grafana.com/grafana/plugins/frser-sqlite-datasource/) Grafana plugin
-and stores them in a SQLite database.
-The data can then be charted in Grafana (with the SQLite plugin itself) using the dashboards in `dashboards/`.
+([source code](https://github.com/fr-ser/grafana-sqlite-datasource)) with real data: it stores the download and
+traffic numbers of the plugin in a SQLite database and charts them with the dashboards in `dashboards/`.
 
 It is meant to run once a day via cron, e.g. on a Raspberry Pi Zero.
 
