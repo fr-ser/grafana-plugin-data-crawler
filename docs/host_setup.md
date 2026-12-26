@@ -56,21 +56,25 @@ Run `make deploy` again. It also updates the database and the dashboards, unless
 
 They are tested with Grafana 12.4. Days are in UTC, and the downloads found by a nightly crawl count for the day before.
 
-To use them, add a data source of the
-[SQLite plugin](https://grafana.com/grafana/plugins/frser-sqlite-datasource/) named **`PluginDB`** that
-points to the database (the dashboards select that name by default, another one can be picked at the top, except in the weekly summary),
-then load the dashboards in one of these ways:
+They need the [SQLite plugin](https://grafana.com/grafana/plugins/frser-sqlite-datasource/) and a data source of it named
+**`PluginDB`** (the dashboards select that name by default, another one can be picked at the top, except in the weekly summary).
+There are two ways to set them up:
 
 - **Grafana runs on the same device as the crawler**: run `make configure-grafana` once in `~/$(HOST_DIR)` on the device,
-  after the first `make deploy`. It needs `sudo` and restarts Grafana. From then on Grafana loads the dashboards from the
-  folder `dashboards/`, which every `make deploy` updates. Changes appear within about a minute. The `grafana` user needs
+  after the first `make deploy`. It needs `sudo` and restarts Grafana. It adds the data source and the
+  [alert](#alert-for-failed-runs). From then on Grafana loads the dashboards from the folder `dashboards/`, which every
+  `make deploy` updates. Changes appear within about a minute. The `grafana` user needs
   [access to the folder](#access-to-the-database).
-- **Grafana runs somewhere else**: import the JSON files by hand (Dashboards > New > Import), also after every change.
+- **Grafana runs somewhere else**: add the data source by hand and point it to the database. Then import the JSON files
+  (Dashboards > New > Import), also after every change.
 
 About `make configure-grafana`:
 
-- It creates `/etc/grafana/provisioning/dashboards/plugin-data-crawler.yaml`. When that file is deleted, Grafana removes
-  the dashboards at its next start.
+- It creates a file `plugin-data-crawler` in each of the folders `dashboards`, `datasources` and `alerting` in
+  `/etc/grafana/provisioning/`. When the one in `dashboards` is deleted, Grafana removes the dashboards at its next start.
+- The data source points to the `plugin.db` in the folder and cannot be changed in Grafana. An existing data source named
+  `PluginDB` is replaced, including its settings. As its UID changes to `PluginDB`, own dashboards and alerts that use the old
+  UID have to be changed to the new one.
 - Dashboards that were imported by hand before are replaced, including changes that were made in Grafana. Export them
   first if they should be kept.
 - The dashboards cannot be saved in Grafana anymore. To change one, save a copy in Grafana, edit it there and put its
@@ -84,14 +88,9 @@ About `make configure-grafana`:
 for every command with a failed run in the past 24 hours, including runs that were aborted (still `running` after an hour).
 Grafana checks it every hour, and it goes back to normal by itself when the failure is older than a day.
 
-To add it to the Grafana on the device, after a `make deploy`:
-
-1. Remove `enabled = false` from `[unified_alerting]` in `/etc/grafana/grafana.ini`, if it was set to
-   [save memory](#settings). Grafana needs more memory with alerting.
-2. Find the UID of the data source `PluginDB`: open it in Grafana (Connections > Data sources), it is the last part of
-   the address. The name does not work here.
-3. Run `make configure-grafana-alert DATASOURCE_UID=<uid>` in `~/$(HOST_DIR)`. It creates
-   `/etc/grafana/provisioning/alerting/plugin-data-crawler.json` and restarts Grafana. Run it again after changes to the rule.
+`make configure-grafana` adds it together with the [dashboards](#dashboards). Run it again after changes to the rule, as
+`make deploy` does not update it in Grafana. If alerting was turned off to [save memory](#settings), remove
+`enabled = false` from `[unified_alerting]` in `/etc/grafana/grafana.ini` first. Grafana needs more memory with alerting.
 
 The alert is then listed under Alerting > Alert rules. To also get a message, set up a contact point and select it in the
 default notification policy, as Grafana 12.4 does not send alerts anywhere by default.
@@ -103,7 +102,8 @@ It can take up to an hour until Grafana notices it:
 GITHUB_TOKEN=./missing ./build/load_github
 ```
 
-Grafana keeps the rule when the file is deleted. To remove it, replace the content of the file with this, restart Grafana
+Grafana keeps the rule when its file is deleted. To remove it, replace the content of
+`/etc/grafana/provisioning/alerting/plugin-data-crawler.json` with this, restart Grafana
 and delete the file afterwards:
 
 ```json

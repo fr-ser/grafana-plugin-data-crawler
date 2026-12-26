@@ -21,7 +21,7 @@
           "data": [
             {
               "refId": "A",
-              "datasourceUid": "DATASOURCE_UID",
+              "datasourceUid": "PluginDB",
               "relativeTimeRange": { "from": 86400, "to": 0 },
               "model": {
                 "refId": "A",

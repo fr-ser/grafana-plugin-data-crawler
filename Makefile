@@ -55,6 +55,23 @@ configure-cron:
 	(crontab -l ; echo "0 4 * * * cd $${PWD} && ./build/backup_database") | sort - | uniq - | crontab -
 
 grafana_provisioning = /etc/grafana/provisioning
+# The alert needs a fixed UID. Grafana does not start if a data source with this name exists with another UID, e.g. because it
+# was added by hand. Therefore it is deleted and created again at every start.
+define grafana_datasource_config
+apiVersion: 1
+deleteDatasources:
+  - name: PluginDB
+    orgId: 1
+datasources:
+  - name: PluginDB
+    uid: PluginDB
+    type: frser-sqlite-datasource
+    access: proxy
+    jsonData:
+      path: "$(CURDIR)/plugin.db"
+endef
+export grafana_datasource_config
+
 define grafana_dashboards_config
 apiVersion: 1
 providers:
@@ -66,15 +83,11 @@ providers:
 endef
 export grafana_dashboards_config
 
-#: Let the Grafana server on this machine load the dashboards from this folder (needs sudo)
+#: Add the data source, the dashboards and the alert of this folder to the Grafana server on this machine (needs sudo)
 configure-grafana:
+	echo "$$grafana_datasource_config" | sudo tee $(grafana_provisioning)/datasources/plugin-data-crawler.yaml
 	echo "$$grafana_dashboards_config" | sudo tee $(grafana_provisioning)/dashboards/plugin-data-crawler.yaml
-	sudo systemctl restart grafana-server
-
-#: Add the alert for failed runs to the Grafana server on this machine (needs sudo and DATASOURCE_UID=<UID of the data source>)
-configure-grafana-alert:
-	@test -n "$(DATASOURCE_UID)" || { echo "DATASOURCE_UID is missing, see docs/host_setup.md"; exit 1; }
-	sed 's/DATASOURCE_UID/$(DATASOURCE_UID)/' alerting/failed_runs.json | sudo tee $(grafana_provisioning)/alerting/plugin-data-crawler.json
+	sudo install -m 644 alerting/failed_runs.json $(grafana_provisioning)/alerting/plugin-data-crawler.json
 	sudo systemctl restart grafana-server
 
 #: Create the database or update it to the latest version (locally)
