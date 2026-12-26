@@ -25,6 +25,9 @@ The data comes from the API behind the
 - The API is not documented. If it changes, `load_grafana` fails, but only after the downloads were stored.
 - The numbers are about three times the real installs, as grafana.com adds up several counts per day (mostly three). They
   jump on days with more or fewer counts. The shares of the versions are not affected.
+- The growth of the installs is only correct while the usual number of counts stays the same. `load_grafana` checks this for
+  the past 14 days and fails if it changed. In this case adjust `installsFactor` in `pkg/grafana/installs_factor.go` and the
+  panel "Growth of Active Installs", which would show a jump.
 - The versions are named as on grafana.com, e.g. `13-4`, `11` or `below-8`. Which minor versions are listed separately has
   changed over time.
 

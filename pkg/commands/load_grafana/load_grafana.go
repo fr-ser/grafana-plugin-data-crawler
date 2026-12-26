@@ -93,6 +93,11 @@ func main() {
 			logger.Fatalf("Error: %s", err)
 		}
 		logger.Infof("stored %d rows of the installs by Grafana version", count)
+
+		// after everything is stored, as the data itself is still fine
+		if err = grafana.CheckInstallsFactor(appConfig.DatabaseLocation, time.Now()); err != nil {
+			logger.Fatalf("Error: %s", err)
+		}
 	}
 
 	logger.Info("app finished")
