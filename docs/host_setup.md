@@ -122,8 +122,12 @@ was no failure for a day. Without the following setup Grafana only shows the ale
 1. In Telegram, open a chat with [@BotFather](https://t.me/BotFather), send `/newbot` and follow the questions. It answers
    with the token of the new bot, e.g. `123456789:AAE...`. Everybody with the token can control the bot.
 2. Open the chat with the new bot (BotFather links it) and send it any message, as bots cannot start a chat.
-3. Open `https://api.telegram.org/bot<TOKEN>/getUpdates` in the browser. The number after `"chat":{"id":` is the chat ID. If
-   the result is empty, send another message and reload the page.
+3. Open `https://api.telegram.org/bot<TOKEN>/getUpdates` in the browser. Replace `<TOKEN>` including the brackets, but keep
+   the `bot` in front of it, e.g. `https://api.telegram.org/bot123456789:AAE.../getUpdates`. The chat ID is the `id` after
+   `"chat"`, e.g. `987654321` in `"chat":{"id":987654321,"first_name":...}`.
+   - `"result":[]`: the bot has no message yet. Send it another one and reload the page.
+   - `"error_code":404`: the address is wrong, e.g. `bot` is missing.
+   - `"error_code":401`: the token is wrong.
 4. To check both values, open `https://api.telegram.org/bot<TOKEN>/sendMessage?chat_id=<CHAT_ID>&text=test`. The bot sends
    you the message "test".
 5. Add the values as secrets `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` for the
