@@ -1,4 +1,4 @@
-// The login is not in pkg/commands, as it only runs once by hand and is not deployed
+// The login is not a command of the crawler, as it only runs once by hand and is not needed on the device
 package main
 
 import (

@@ -53,9 +53,9 @@
         "x": 0,
         "y": 0,
         "w": 24,
-        "h": 6
+        "h": 8
       },
-      "description": "Overdue: the last run was successful but more than 26 hours ago. The commands run once a day.",
+      "description": "Downloads and installs come from grafana.com, releases and traffic from GitHub. Overdue: the last run was successful but more than 26 hours ago. The commands run once a day.",
       "datasource": {
         "type": "frser-sqlite-datasource",
         "uid": "${datasource}"
@@ -68,8 +68,8 @@
             "uid": "${datasource}"
           },
           "queryType": "table",
-          "queryText": "WITH commands (position, command, label) AS (\n    VALUES (1, 'load_grafana', 'Grafana'), (2, 'load_github', 'GitHub'), (3, 'backup_database', 'Backup')\n)\nSELECT label AS \"Job\"\n, CASE WHEN r.id IS NULL THEN 'never'\n    WHEN status = 'running' AND timestamp < strftime('%s', 'now') - 3600 THEN 'aborted'\n    WHEN status = 'success' AND timestamp < strftime('%s', 'now') - 93600 THEN 'overdue'\n    ELSE status END AS \"Result\"\n, timestamp * 1000 AS \"Started\"\n, duration_ms AS \"Duration\"\nFROM commands c LEFT JOIN crawler_runs r ON r.id = (SELECT max(id) FROM crawler_runs WHERE command = c.command)\nORDER BY position",
-          "rawQueryText": "WITH commands (position, command, label) AS (\n    VALUES (1, 'load_grafana', 'Grafana'), (2, 'load_github', 'GitHub'), (3, 'backup_database', 'Backup')\n)\nSELECT label AS \"Job\"\n, CASE WHEN r.id IS NULL THEN 'never'\n    WHEN status = 'running' AND timestamp < strftime('%s', 'now') - 3600 THEN 'aborted'\n    WHEN status = 'success' AND timestamp < strftime('%s', 'now') - 93600 THEN 'overdue'\n    ELSE status END AS \"Result\"\n, timestamp * 1000 AS \"Started\"\n, duration_ms AS \"Duration\"\nFROM commands c LEFT JOIN crawler_runs r ON r.id = (SELECT max(id) FROM crawler_runs WHERE command = c.command)\nORDER BY position",
+          "queryText": "WITH commands (position, command, label) AS (\n    VALUES (1, 'load_grafana_downloads', 'Downloads'), (2, 'load_grafana_installs', 'Installs')\n    , (3, 'load_github_releases', 'Releases'), (4, 'load_github_traffic', 'Traffic'), (5, 'backup_database', 'Backup')\n)\nSELECT label AS \"Job\"\n, CASE WHEN r.id IS NULL THEN 'never'\n    WHEN status = 'running' AND timestamp < strftime('%s', 'now') - 3600 THEN 'aborted'\n    WHEN status = 'success' AND timestamp < strftime('%s', 'now') - 93600 THEN 'overdue'\n    ELSE status END AS \"Result\"\n, timestamp * 1000 AS \"Started\"\n, duration_ms AS \"Duration\"\nFROM commands c LEFT JOIN crawler_runs r ON r.id = (SELECT max(id) FROM crawler_runs WHERE command = c.command)\nORDER BY position",
+          "rawQueryText": "WITH commands (position, command, label) AS (\n    VALUES (1, 'load_grafana_downloads', 'Downloads'), (2, 'load_grafana_installs', 'Installs')\n    , (3, 'load_github_releases', 'Releases'), (4, 'load_github_traffic', 'Traffic'), (5, 'backup_database', 'Backup')\n)\nSELECT label AS \"Job\"\n, CASE WHEN r.id IS NULL THEN 'never'\n    WHEN status = 'running' AND timestamp < strftime('%s', 'now') - 3600 THEN 'aborted'\n    WHEN status = 'success' AND timestamp < strftime('%s', 'now') - 93600 THEN 'overdue'\n    ELSE status END AS \"Result\"\n, timestamp * 1000 AS \"Started\"\n, duration_ms AS \"Duration\"\nFROM commands c LEFT JOIN crawler_runs r ON r.id = (SELECT max(id) FROM crawler_runs WHERE command = c.command)\nORDER BY position",
           "timeColumns": []
         }
       ],
@@ -90,7 +90,7 @@
             "properties": [
               {
                 "id": "custom.width",
-                "value": 72
+                "value": 92
               }
             ]
           },
@@ -212,7 +212,7 @@
       "type": "stat",
       "gridPos": {
         "x": 0,
-        "y": 6,
+        "y": 8,
         "w": 24,
         "h": 3
       },
@@ -267,7 +267,7 @@
       "type": "barchart",
       "gridPos": {
         "x": 0,
-        "y": 9,
+        "y": 11,
         "w": 12,
         "h": 6
       },
@@ -350,7 +350,7 @@
       "type": "barchart",
       "gridPos": {
         "x": 12,
-        "y": 9,
+        "y": 11,
         "w": 12,
         "h": 6
       },

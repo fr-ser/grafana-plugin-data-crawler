@@ -41,7 +41,7 @@ jobs:
       - run: make test-unit
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
 
-      - name: Check that the commands build (local and Raspberry Pi)
+      - name: Check that the executable builds (local and Raspberry Pi)
         run: make build
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
 

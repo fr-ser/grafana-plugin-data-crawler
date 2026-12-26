@@ -11,17 +11,22 @@ It is meant to run once a day via cron, e.g. on a Raspberry Pi Zero.
 
 ## Commands
 
-The project consists of four independent commands (in `pkg/commands/`):
+The project is a single executable (`pkg/crawler/`). Each command does one thing, e.g. loads one data set, so that a failure
+does not affect the others:
 
-| Command           | What it does                                                                                                                                                                                                        |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `load_grafana`    | Downloads the total downloads per plugin version from the [Grafana API](https://grafana.com/api/plugins/frser-sqlite-datasource/versions) and appends them to the `grafana` table. Also loads the [installs by Grafana version](docs/database.md#installs-by-grafana-version) into `grafana_installs`, if there is a token. |
-| `load_github`     | Downloads data for the [grafana-sqlite-datasource](https://github.com/fr-ser/grafana-sqlite-datasource) repository: the daily page views of the last 14 days (`github_traffic_views`, updated in place per day) and the download counts of all release assets (`github_releases`, appended). |
-| `backup_database` | Checks the database for consistency (`PRAGMA quick_check`) and uploads it to Dropbox as `/backup/plugin.db`, replacing the previous backup.                                                                       |
-| `migrate_database` | Creates the database or updates it to the latest version (see [Migrations](docs/database.md#migrations)) and rebuilds the daily summaries.                                                                                       |
+| Command                  | What it does                                                                                       | Token            | Name of the runs         |
+| ------------------------ | -------------------------------------------------------------------------------------------------- | ---------------- | ------------------------ |
+| `load grafana downloads` | Loads the total downloads per plugin version from grafana.com                                      |                  | `load_grafana_downloads` |
+| `load grafana installs`  | Loads the [installs by Grafana version](docs/database.md#installs-by-grafana-version) from grafana.com | `.grafana_token` | `load_grafana_installs`  |
+| `load github releases`   | Loads the download counts of all release assets on GitHub                                          |                  | `load_github_releases`   |
+| `load github traffic`    | Loads the page views of the GitHub repository in the past 14 days                                  | `.github_token`  | `load_github_traffic`    |
+| `backup`                 | Checks the database for consistency and uploads it to Dropbox, replacing the previous backup       | `.dropbox_token` | `backup_database`        |
+| `migrate`                | Creates the database or updates it to the latest version (see [Migrations](docs/database.md#migrations)) and rebuilds the daily summaries | | `migrate_database` |
 
-The plugin and repository names are currently hardcoded in `pkg/grafana/grafana.go` and
-`pkg/commands/load_github/load_github.go`.
+The plugin and repository names are currently hardcoded in `pkg/grafana/` and `pkg/github_crawler/releases.go`.
+
+To add a data set, add a command to `pkg/crawler/`, a cron job to the `Makefile` and its name to the dashboards.
+The tests check that none of them is forgotten.
 
 ### Database
 
@@ -43,11 +48,11 @@ needs to be set when the commands run from the folder that contains the database
 | -------------------- | ---------------------------------------------------------------- | ----------------- |
 | `DB_LOCATION`        | `./plugin.db`                                                    | all               |
 | `LOG_LEVEL`          | `info` (`debug`, `info`, `warn`, `error`)                        | all               |
-| `LOG_DESTINATION`    | `./load_grafana.log`, `./load_github.log`, `./backup.log` or `./migrate_database.log` | all               |
+| `LOG_DESTINATION`    | `./<name of the runs>.log`, e.g. `./load_grafana_installs.log`   | all               |
 | `LOG_MAX_SIZE_BYTES` | `5000000`                                                        | all               |
-| `GRAFANA_TOKEN`      | `./.grafana_token` (path to a file containing the token)         | `load_grafana`    |
-| `GITHUB_TOKEN`       | `./.github_token` (path to a file containing the token)          | `load_github`     |
-| `DROPBOX_TOKEN`      | `./.dropbox_token` (path to the file of the [Dropbox login](#dropbox-login)) | `backup_database` |
+| `GRAFANA_TOKEN`      | `./.grafana_token` (path to a file containing the token)         | `load grafana installs` |
+| `GITHUB_TOKEN`       | `./.github_token` (path to a file containing the token)          | `load github traffic` |
+| `DROPBOX_TOKEN`      | `./.dropbox_token` (path to the file of the [Dropbox login](#dropbox-login)) | `backup`          |
 
 Logs are written to stderr and to the log file. When a command starts and its log file is bigger than
 `LOG_MAX_SIZE_BYTES`, the file is moved to `<log file>.backup` (replacing an older backup).
@@ -62,7 +67,6 @@ The token files are listed in `.gitignore` and must never be committed.
 - **`.grafana_token`**: a token of an
   [access policy](https://grafana.com/orgs/frser/access-policies) on grafana.com. The realm of the policy has to be the
   whole organization, not the stack with the same name. It only needs the scope `orgs:read`, which is not listed for stacks.
-  Without the file, `load_grafana` logs a warning and skips the installs by Grafana version.
 - **`.github_token`**: a GitHub token of an account with push access to the repository, as the traffic API
   is not available otherwise. A fine-grained token needs read access to the repository permission
   "Administration".
@@ -96,7 +100,7 @@ your `PATH`.
 ### Testing
 
 `make test` runs the linter (including a `gofmt` check) and the unit tests (`make test-lint` and `make test-unit` run them separately).
-CI runs the same commands and also checks that the commands build.
+CI runs the same commands and also checks that the executable builds.
 
 `make audit` checks the dependencies and the Go version for known vulnerabilities with
 [govulncheck](https://go.dev/doc/security/vuln/). It fails only for vulnerabilities in code that is actually called.
@@ -107,11 +111,11 @@ CI runs it as a separate job.
 ```sh
 make migrate-db        # creates ./plugin.db with the tables or updates it
 make run-load-grafana  # needs ./.grafana_token for the installs by Grafana version
-make run-load-github   # needs ./.github_token
+make run-load-github   # needs ./.github_token for the traffic
 ```
 
-There is no `make` target to run the backup; use `go run ./pkg/commands/backup_database` (needs
-`./.dropbox_token`, see [Dropbox login](#dropbox-login)).
+A single data set can be loaded with e.g. `make run-load-grafana-downloads`. There is no `make` target to run the backup;
+use `go run ./pkg/crawler backup` (needs `./.dropbox_token`, see [Dropbox login](#dropbox-login)).
 
 ## Host setup
 

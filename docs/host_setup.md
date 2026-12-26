@@ -16,23 +16,23 @@ The commands and their configuration are described in the [README](../README.md)
 ### Steps
 
 1. Run `make deploy`.
-   It builds the executables for the Raspberry Pi Zero and copies them (renamed without the `_linux_arm5` suffix,
+   It builds the executable for the Raspberry Pi Zero and copies it (renamed without the `_linux_arm5` suffix,
    as the cron jobs expect), the `dashboards/`, `grafana/` and the `Makefile` to `~/$(HOST_DIR)` on the device.
-   Afterwards it creates or updates the database on the device with `migrate_database`.
+   Afterwards it creates or updates the database on the device with `./build/crawler migrate`.
    The installed files are only replaced after all of them have arrived, so if the connection is lost, just run it again.
-   Without `make`, do the same manually: run `make build`, copy the `build/*_linux_arm5` files to a `build/` folder
-   on the device and rename them, and copy `dashboards/`, `grafana/` and the `Makefile` next to it.
+   Without `make`, do the same manually: run `make build`, copy `build/crawler_linux_arm5` to
+   `build/crawler` on the device, and copy `dashboards/`, `grafana/` and the `Makefile` next to it.
 2. Copy the token files (`.grafana_token`, `.github_token`, `.dropbox_token`) next to the `build/` folder on the device.
    They are not part of the repository, see [Tokens](../README.md#tokens) for how to create them.
 3. If the data of an existing installation should be kept, copy its `plugin.db` into the folder, replacing the
    empty one. The next step updates it to the latest version.
 4. Run `make deploy-install` (or `make install-configure` in the folder on the device).
    This adds these cron jobs (`make configure-cron`) and creates or updates the database:
-   - 03:00: `load_grafana` and `load_github`
-   - 04:00: `backup_database`
+   - 03:00 to 03:15: the `load` commands, one after the other
+   - 04:00: `backup`
 
    The commands run in that folder, so the database, logs and token files are all found at their defaults.
-5. Verify: run `./build/load_grafana` once by hand, then check `crontab -l` and the log files
+5. Verify: run `./build/crawler load grafana downloads` once by hand, then check `crontab -l` and the log files
    (or the crawler dashboard, see [Dashboards](#dashboards)).
    Running `make configure-cron` twice does not duplicate the entries.
    When moving to a new device, remove the cron jobs from the old one (`crontab -e`) so that only one device writes
@@ -40,9 +40,11 @@ The commands and their configuration are described in the [README](../README.md)
 
 ### Updates
 
-Run `make deploy` again. It also updates the database, the dashboards and the Grafana configuration, unless the dashboards
+Run `make deploy` again. It also updates the database, the cron jobs, the dashboards and the Grafana configuration, unless the dashboards
 were imported by hand (see [Dashboards](#dashboards)). Grafana only restarts if its configuration changed
 or it is not running.
+
+The cron jobs of the folder are replaced by the ones in the `Makefile`, so change their times there and not with `crontab -e`.
 
 ## Dashboards
 
@@ -84,7 +86,7 @@ aborted (still `running` after an hour).
 To test it, make a run fail on purpose. This does not load any data, and it can take up to an hour until Grafana notices it:
 
 ```sh
-GITHUB_TOKEN=./missing ./build/load_github
+GITHUB_TOKEN=./missing ./build/crawler load github traffic
 ```
 
 ### Telegram
