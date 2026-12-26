@@ -68,6 +68,26 @@ configure-grafana:
 	sudo systemctl daemon-reload
 	sudo systemctl restart grafana-server
 
+# Restarting Grafana takes a while, so this only does it for changes or if Grafana is not running,
+# e.g. as the last restart failed. It uses sudo -n, as nobody can enter a password
+# in a deployment.
+#: Run configure-grafana again if the files in grafana/ changed (part of the deployment, does nothing if it never ran)
+update-grafana:
+	@if [ ! -e $(grafana_provisioning)/dashboards/plugin-data-crawler.yaml ]; then \
+		echo "skipped the Grafana configuration, as make configure-grafana never ran on this machine"; exit 0; \
+	fi; \
+	if ! sudo -n true; then \
+		echo "sudo needs a password: run make configure-grafana on this machine if the files in grafana/ changed"; exit 0; \
+	fi; \
+	changed=; \
+	for f in $(grafana_provisioning_files); do \
+		sed 's#CRAWLER_DIR#$(CURDIR)#' grafana/provisioning/$$f | sudo -n cmp -s - $(grafana_provisioning)/$$f || changed=yes; \
+	done; \
+	sudo -n cmp -s grafana/grafana-server.conf $(grafana_service_settings)/plugin-data-crawler.conf || changed=yes; \
+	systemctl is-active --quiet grafana-server || changed=yes; \
+	if [ -z "$$changed" ]; then echo "the Grafana configuration did not change"; exit 0; fi; \
+	$(MAKE) configure-grafana && echo "updated the Grafana configuration"
+
 #: Create the database or update it to the latest version (locally)
 migrate-db:
 	go run ./pkg/commands/migrate_database
@@ -106,8 +126,8 @@ files_to_deploy = $(addsuffix _linux_arm5,$(addprefix build/,$(commands_to_build
 
 # Everything uses a single connection, as every additional login can fail.
 # The files are unpacked to the folder .deploy first, so that an interrupted copy does not break the installation.
-# The dashboards come last, as they need the updated database. The folder is replaced to also remove deleted dashboards.
-#: Build for the raspberry and copy executables, dashboards, Grafana configuration and Makefile to the host (tokens/DB are not copied), then update its database
+# The dashboards come after the database, as they need its latest version. The folder is replaced to also remove deleted dashboards.
+#: Build for the raspberry and copy executables, dashboards, Grafana configuration and Makefile to the host (tokens/DB are not copied), then update its database and Grafana
 deploy: build-raspberry
 	tar -czf - $(files_to_deploy) | ssh $(ssh_options) $(HOST_USER)@$(HOST_IP) 'set -e; \
 		mkdir -p $(HOST_DIR)/build $(HOST_DIR)/.deploy; \
@@ -122,7 +142,8 @@ deploy: build-raspberry
 		./build/migrate_database; \
 		rm -rf dashboards; \
 		mv .deploy/dashboards .; \
-		echo "updated the dashboards"'
+		echo "updated the dashboards"; \
+		make --no-print-directory update-grafana'
 
 #: Run the initial installation (database and cron jobs) on the host
 deploy-install:

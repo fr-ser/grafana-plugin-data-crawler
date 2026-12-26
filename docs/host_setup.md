@@ -40,8 +40,9 @@ The commands and their configuration are described in the [README](../README.md)
 
 ### Updates
 
-Run `make deploy` again. It also updates the database and the dashboards, unless the dashboards were imported by hand
-(see [Dashboards](#dashboards)).
+Run `make deploy` again. It also updates the database, the dashboards and the Grafana configuration, unless the dashboards
+were imported by hand (see [Dashboards](#dashboards)). Grafana only restarts if its configuration changed
+or it is not running.
 
 ## Dashboards
 
@@ -71,8 +72,9 @@ There are two ways to set them up:
 About `make configure-grafana`:
 
 - It copies the files from `grafana/` to `/etc/grafana/provisioning/` and `/etc/systemd/system/grafana-server.service.d/`,
-  all named `plugin-data-crawler`. It does not change `grafana.ini`. Run it again after changes to these files, as
-  `make deploy` only copies them to `~/$(HOST_DIR)`.
+  all named `plugin-data-crawler`. It does not change `grafana.ini`. `make deploy` runs it again if these files
+  changed or Grafana is not running. This needs `sudo` without a password. Otherwise the
+  deployment only prints a reminder to run it by hand.
 - When the file in `/etc/grafana/provisioning/dashboards/` is deleted, Grafana removes the dashboards at its next start.
 - The data source points to the `plugin.db` in the folder and cannot be changed in Grafana. An existing data source named
   `PluginDB` is replaced, including its settings. As its UID changes to `PluginDB`, own dashboards and alerts that use the old
