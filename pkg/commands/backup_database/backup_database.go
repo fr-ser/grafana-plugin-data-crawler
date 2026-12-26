@@ -49,7 +49,7 @@ func main() {
 		logger.Warnf("this run is missing in the monitoring: %v", err)
 	}
 
-	dropboxToken, err := utils.ReadToken(appConfig.DropboxTokenLocation)
+	dropboxCredentials, err := backup.ReadDropboxCredentials(appConfig.DropboxTokenLocation)
 	if err != nil {
 		logger.Fatal(err)
 	}
@@ -60,7 +60,7 @@ func main() {
 	}
 	logger.Info("database is valid")
 
-	err = backup.UploadDatabase(appConfig.DatabaseLocation, dropboxToken)
+	err = backup.UploadDatabase(appConfig.DatabaseLocation, dropboxCredentials)
 	if err != nil {
 		logger.Fatal(err)
 	}

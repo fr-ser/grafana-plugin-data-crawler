@@ -107,7 +107,7 @@ needs to be set when the commands run from the folder that contains the database
 | `LOG_MAX_SIZE_BYTES` | `5000000`                                                        | all               |
 | `GRAFANA_TOKEN`      | `./.grafana_token` (path to a file containing the token)         | `load_grafana`    |
 | `GITHUB_TOKEN`       | `./.github_token` (path to a file containing the token)          | `load_github`     |
-| `DROPBOX_TOKEN`      | `./.dropbox_token` (path to a file containing the token)         | `backup_database` |
+| `DROPBOX_TOKEN`      | `./.dropbox_token` (path to the file of the [Dropbox login](#dropbox-login)) | `backup_database` |
 
 Logs are written to stderr and to the log file. When a command starts and its log file is bigger than
 `LOG_MAX_SIZE_BYTES`, the file is moved to `<log file>.backup` (replacing an older backup).
@@ -126,10 +126,32 @@ The token files are listed in `.gitignore` and must never be committed.
 - **`.github_token`**: a GitHub token of an account with push access to the repository, as the traffic API
   is not available otherwise. A fine-grained token needs read access to the repository permission
   "Administration".
-- **`.dropbox_token`**: an access token of a Dropbox app. The backup goes to `/backup/plugin.db`
-  (inside the app folder for apps with "App folder" access).
-  Note that Dropbox has issued only short-lived access tokens (valid for a few hours) since 2021, and the
-  command does not refresh them, so the backup only keeps working with an older long-lived token.
+- **`.dropbox_token`**: a JSON file with the `app_key`, `app_secret` and `refresh_token` of a Dropbox app, see
+  [Dropbox login](#dropbox-login). The backup goes to `/backup/plugin.db` (inside the app folder for apps with
+  "App folder" access).
+
+### Dropbox login
+
+Dropbox access tokens are only valid for a few hours, so `backup_database` requests a new one for every backup.
+The refresh token it needs for that does not expire unless it is revoked, so this is a one-time setup:
+
+1. Open an app in the [Dropbox app console](https://www.dropbox.com/developers/apps) or create one ("Scoped access", "App folder").
+2. Enable the permission `files.content.write` in the tab "Permissions" and submit it. This has to happen before the login,
+   as a refresh token only has the permissions from the time of its login.
+3. Run `make dropbox-login`. It asks for the app key and secret (in the tab "Settings"), prints a link to allow the access,
+   asks for the code that Dropbox shows afterwards and creates `./.dropbox_token`.
+
+[How to get a Dropbox refresh token for a server app](https://gist.github.com/fr-ser/bf34fdc2ca83a05618d12080d059d0cb)
+describes the same steps without `make dropbox-login` and helps with errors. To use its result, create `./.dropbox_token` by hand
+(only `files.content.write` is needed for the backup):
+
+```json
+{
+  "app_key": "<DROPBOX_CLIENT_ID>",
+  "app_secret": "<DROPBOX_CLIENT_SECRET>",
+  "refresh_token": "<DROPBOX_REFRESH_TOKEN>"
+}
+```
 
 ## Development
 
@@ -164,7 +186,7 @@ make run-load-github   # needs ./.github_token
 ```
 
 There is no `make` target to run the backup; use `go run ./pkg/commands/backup_database` (needs
-`./.dropbox_token`).
+`./.dropbox_token`, see [Dropbox login](#dropbox-login)).
 
 ## Host setup
 

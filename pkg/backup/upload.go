@@ -21,11 +21,14 @@ func newUploadArg() *files.UploadArg {
 }
 
 // UploadDatabase uploads the provided database to Dropbox
-func UploadDatabase(databaseLocation string, dropboxToken string) error {
-	config := dropbox.Config{
-		Token:    dropboxToken,
+func UploadDatabase(databaseLocation string, credentials DropboxCredentials) error {
+	return uploadDatabase(databaseLocation, dropbox.Config{
+		Client:   credentials.httpClient(dropboxEndpoint),
 		LogLevel: dropbox.LogInfo,
-	}
+	})
+}
+
+func uploadDatabase(databaseLocation string, config dropbox.Config) error {
 	dropboxClient := files.New(config)
 
 	databaseFile, err := os.Open(databaseLocation)
