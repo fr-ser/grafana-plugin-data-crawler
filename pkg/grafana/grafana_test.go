@@ -80,9 +80,13 @@ func TestSaveToDB(t *testing.T) {
 		t.Errorf("Received error: %s", err)
 	}
 
-	rows, _ := db.Query(
+	rows, err := db.Query(
 		"SELECT timestamp, version, downloads INTEGER FROM grafana ORDER BY version ASC",
 	)
+	if err != nil {
+		t.Fatalf("Received error: %s", err)
+	}
+	defer rows.Close()
 	storedPluginData := pluginDataStruct{Items: []pluginDataItem{}}
 
 	for rows.Next() {
@@ -94,6 +98,9 @@ func TestSaveToDB(t *testing.T) {
 		if math.Abs(float64(now-timestamp)) > 1 {
 			t.Errorf("Expected timestamp of roughly %v items. Got: %v", now, timestamp)
 		}
+	}
+	if err = rows.Err(); err != nil {
+		t.Fatalf("Received error: %s", err)
 	}
 
 	if !reflect.DeepEqual(storedPluginData, testPlugindata) {

@@ -52,16 +52,17 @@ func findCommand(arguments []string) (command, error) {
 		}
 	}
 
-	usage := "expected one of these commands:\n"
+	var usage strings.Builder
+	usage.WriteString("expected one of these commands:\n")
 	for _, command := range commands {
-		usage += fmt.Sprintf("  %-24s%s\n", command.arguments, command.description)
+		fmt.Fprintf(&usage, "  %-24s%s\n", command.arguments, command.description)
 	}
-	return command{}, fmt.Errorf("%s", usage)
+	return command{}, fmt.Errorf("%s", usage.String())
 }
 
 func loadConfig(command command) (config AppConfig, err error) {
 	if err := env.Parse(&config); err != nil {
-		return config, fmt.Errorf("error loading configuration: %v", err)
+		return config, fmt.Errorf("error loading configuration: %w", err)
 	}
 	if config.LogDestination == "" {
 		config.LogDestination = "./" + command.name + ".log"

@@ -13,12 +13,11 @@ GOVULNCHECK_VERSION = v1.11.0
 #: Install go dependencies
 install-dependencies:
 	go mod download
-	go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@$(GOLANGCI_LINT_VERSION)
 
 #: Run the linting tests
 test-lint:
 	@echo "Linting Checks:"
-	@golangci-lint run ./... && echo "Linting passed!\n"
+	@go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@$(GOLANGCI_LINT_VERSION) run ./... && echo "Linting passed!\n"
 
 #: Run the unit tests
 test-unit:

@@ -93,8 +93,8 @@ describes how to create the app and helps with errors.
 
 ### Setup
 
-Run `make install-dependencies` to download the Go dependencies and install `golangci-lint` into your
-Go bin folder (`go env GOPATH`/bin), which needs to be on your `PATH`.
+Run `make install-dependencies` to download the Go dependencies. The development tools do not need to be installed:
+the `make` targets run them with the versions from `go.mod` and the `Makefile`.
 
 ### Testing
 

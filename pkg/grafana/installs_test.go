@@ -48,6 +48,9 @@ func readInstalls(t *testing.T, db *sql.DB) []installsRow {
 		}
 		result = append(result, row)
 	}
+	if err = rows.Err(); err != nil {
+		t.Fatalf("Received error: %s", err)
+	}
 	return result
 }
 

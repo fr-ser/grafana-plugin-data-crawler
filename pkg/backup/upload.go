@@ -33,13 +33,13 @@ func uploadDatabase(databaseLocation string, config dropbox.Config) error {
 
 	databaseFile, err := os.Open(databaseLocation)
 	if err != nil {
-		return fmt.Errorf("error opening database for upload: %v", err)
+		return fmt.Errorf("error opening database for upload: %w", err)
 	}
 	defer databaseFile.Close()
 
 	_, err = dropboxClient.Upload(newUploadArg(), databaseFile)
 	if err != nil {
-		return fmt.Errorf("error during file upload: %v", err)
+		return fmt.Errorf("error during file upload: %w", err)
 	}
 	return nil
 }

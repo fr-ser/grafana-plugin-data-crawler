@@ -16,7 +16,7 @@ func CheckDatabaseConsistency(databaseLocation string) error {
 
 	rows, err := db.Query("PRAGMA quick_check")
 	if err != nil {
-		return fmt.Errorf("error executing query: %s", err)
+		return fmt.Errorf("error executing query: %w", err)
 	}
 	defer rows.Close()
 
@@ -24,14 +24,14 @@ func CheckDatabaseConsistency(databaseLocation string) error {
 		var result string
 		err = rows.Scan(&result)
 		if err != nil {
-			return fmt.Errorf("error reading row: %s", err)
+			return fmt.Errorf("error reading row: %w", err)
 		}
 		if result != "ok" {
 			return fmt.Errorf("did not get 'ok' result but: %v", result)
 		}
 	}
 	if err = rows.Err(); err != nil {
-		return fmt.Errorf("error iterating rows: %s", err)
+		return fmt.Errorf("error iterating rows: %w", err)
 	}
 
 	return nil

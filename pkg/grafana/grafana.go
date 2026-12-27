@@ -27,12 +27,12 @@ func GetPluginData() (pluginData pluginDataStruct, err error) {
 	httpClient := http.Client{Timeout: time.Second * 30}
 	req, err := http.NewRequest(http.MethodGet, pluginDataBaseURL+pluginDataPath, nil)
 	if err != nil {
-		return pluginData, fmt.Errorf("error creating the request: %s", err)
+		return pluginData, fmt.Errorf("error creating the request: %w", err)
 	}
 
 	res, err := httpClient.Do(req)
 	if err != nil {
-		return pluginData, fmt.Errorf("error doing the request: %s", err)
+		return pluginData, fmt.Errorf("error doing the request: %w", err)
 	}
 
 	defer res.Body.Close()
@@ -43,12 +43,12 @@ func GetPluginData() (pluginData pluginDataStruct, err error) {
 
 	body, err := io.ReadAll(res.Body)
 	if err != nil {
-		return pluginData, fmt.Errorf("error reading the request body: %s", err)
+		return pluginData, fmt.Errorf("error reading the request body: %w", err)
 	}
 
 	err = json.Unmarshal(body, &pluginData)
 	if err != nil {
-		return pluginData, fmt.Errorf("error parsing the request body: %s", err)
+		return pluginData, fmt.Errorf("error parsing the request body: %w", err)
 	}
 
 	return pluginData, nil
@@ -68,7 +68,7 @@ func SaveToDB(pluginData pluginDataStruct, databaseLocation string) (err error) 
 			time.Now().Unix(), item.Version, item.Downloads,
 		)
 		if err != nil {
-			return fmt.Errorf("error inserting row: %s", err)
+			return fmt.Errorf("error inserting row: %w", err)
 		}
 	}
 

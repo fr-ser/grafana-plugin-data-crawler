@@ -10,16 +10,12 @@ import (
 	"grafana-plugin-loader/pkg/testutils"
 )
 
-func intPointer(x int) *int {
-	return &x
-}
-
 func TestGetAndStoreTrafficViews(t *testing.T) {
 	db, databaseLocation := testutils.CreateDatabase(t)
 
 	testViews := []*github.TrafficData{
-		{Count: intPointer(33), Uniques: intPointer(22), Timestamp: &github.Timestamp{Time: time.Unix(123456789, 0)}},
-		{Count: intPointer(55), Uniques: intPointer(44), Timestamp: &github.Timestamp{Time: time.Unix(223456789, 0)}},
+		{Count: new(33), Uniques: new(22), Timestamp: &github.Timestamp{Time: time.Unix(123456789, 0)}},
+		{Count: new(55), Uniques: new(44), Timestamp: &github.Timestamp{Time: time.Unix(223456789, 0)}},
 	}
 
 	err := StoreTrafficViews(testViews, databaseLocation)
@@ -28,9 +24,13 @@ func TestGetAndStoreTrafficViews(t *testing.T) {
 		t.Errorf("Received error: %s", err)
 	}
 
-	rows, _ := db.Query(
+	rows, err := db.Query(
 		"SELECT timestamp, count, uniques FROM github_traffic_views ORDER BY timestamp ASC",
 	)
+	if err != nil {
+		t.Fatalf("Received error: %s", err)
+	}
+	defer rows.Close()
 	storedViews := []*github.TrafficData{}
 
 	for rows.Next() {
@@ -41,6 +41,9 @@ func TestGetAndStoreTrafficViews(t *testing.T) {
 		item.Timestamp = &github.Timestamp{Time: time.Unix(timestamp, 0)}
 
 		storedViews = append(storedViews, &item)
+	}
+	if err = rows.Err(); err != nil {
+		t.Fatalf("Received error: %s", err)
 	}
 
 	if !reflect.DeepEqual(storedViews, testViews) {
@@ -55,8 +58,8 @@ func TestGetAndStoreTrafficViewsUpdate(t *testing.T) {
 	)
 
 	testViews := []*github.TrafficData{
-		{Count: intPointer(33), Uniques: intPointer(22), Timestamp: &github.Timestamp{Time: time.Unix(123, 0)}},
-		{Count: intPointer(55), Uniques: intPointer(44), Timestamp: &github.Timestamp{Time: time.Unix(456, 0)}},
+		{Count: new(33), Uniques: new(22), Timestamp: &github.Timestamp{Time: time.Unix(123, 0)}},
+		{Count: new(55), Uniques: new(44), Timestamp: &github.Timestamp{Time: time.Unix(456, 0)}},
 	}
 
 	err := StoreTrafficViews(testViews, databaseLocation)
@@ -65,9 +68,13 @@ func TestGetAndStoreTrafficViewsUpdate(t *testing.T) {
 		t.Errorf("Received error: %s", err)
 	}
 
-	rows, _ := db.Query(
+	rows, err := db.Query(
 		"SELECT timestamp, count, uniques FROM github_traffic_views ORDER BY timestamp ASC",
 	)
+	if err != nil {
+		t.Fatalf("Received error: %s", err)
+	}
+	defer rows.Close()
 	storedViews := []*github.TrafficData{}
 
 	for rows.Next() {
@@ -78,6 +85,9 @@ func TestGetAndStoreTrafficViewsUpdate(t *testing.T) {
 		item.Timestamp = &github.Timestamp{Time: time.Unix(timestamp, 0)}
 
 		storedViews = append(storedViews, &item)
+	}
+	if err = rows.Err(); err != nil {
+		t.Fatalf("Received error: %s", err)
 	}
 
 	if !reflect.DeepEqual(storedViews, testViews) {

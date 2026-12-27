@@ -22,11 +22,11 @@ func maybeRotateFile(logDestination string, logMaxSizeBytes int64) error {
 	if logSize > logMaxSizeBytes {
 		err = os.Remove(logDestination + ".backup")
 		if err != nil && !errors.Is(err, os.ErrNotExist) {
-			return fmt.Errorf("error removing the previous log backup: %s", err)
+			return fmt.Errorf("error removing the previous log backup: %w", err)
 		}
 		err = os.Rename(logDestination, logDestination+".backup")
 		if err != nil {
-			return fmt.Errorf("error creating the new log backup: %s", err)
+			return fmt.Errorf("error creating the new log backup: %w", err)
 		}
 	}
 	return nil
@@ -43,7 +43,7 @@ func GetLogger(logDestination string, logMaxSizeBytes int64, logLevel string) (l
 
 	err = logConfig.Level.UnmarshalText([]byte(logLevel))
 	if err != nil {
-		return nil, fmt.Errorf("error setting log level: %v", err)
+		return nil, fmt.Errorf("error setting log level: %w", err)
 	}
 	logConfig.OutputPaths = []string{"stderr", logDestination}
 	logConfig.Encoding = "console"
@@ -52,7 +52,7 @@ func GetLogger(logDestination string, logMaxSizeBytes int64, logLevel string) (l
 
 	rawLogger, err := logConfig.Build()
 	if err != nil {
-		return nil, fmt.Errorf("error creating logger from config: %v", err)
+		return nil, fmt.Errorf("error creating logger from config: %w", err)
 	}
 
 	return rawLogger.Sugar(), nil

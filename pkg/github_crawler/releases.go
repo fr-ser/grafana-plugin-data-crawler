@@ -49,7 +49,7 @@ func StoreReleases(releases []*github.RepositoryRelease, databaseLocation string
 				time.Now().Unix(), release.TagName, asset.Name, asset.DownloadCount,
 			)
 			if err != nil {
-				return fmt.Errorf("error inserting row: %s", err)
+				return fmt.Errorf("error inserting row: %w", err)
 			}
 		}
 	}
