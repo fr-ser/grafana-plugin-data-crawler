@@ -1,8 +1,9 @@
 package backup
 
 import (
-	"os"
 	"testing"
+
+	"grafana-plugin-loader/pkg/testutils"
 )
 
 func TestCheckDatabaseConsistencyValid(t *testing.T) {
@@ -17,7 +18,7 @@ func TestCheckDatabaseConsistencyValid(t *testing.T) {
 
 func TestCheckDatabaseConsistencyInvalid(t *testing.T) {
 	databaseLocation := t.TempDir() + "/plugin.db"
-	_ = os.WriteFile(databaseLocation, []byte("this is not a sqlite database"), 0644)
+	testutils.WriteFile(t, databaseLocation, "this is not a sqlite database", 0644)
 
 	err := CheckDatabaseConsistency(databaseLocation)
 

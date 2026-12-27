@@ -35,7 +35,10 @@ func TestDashboardQueries(t *testing.T) {
 		"${log_command:singlequote}", "'load_grafana_downloads'", "${log_level:singlequote}", "'info'",
 	)
 
-	files, _ := filepath.Glob("../../grafana/dashboards/*.json")
+	files, err := filepath.Glob("../../grafana/dashboards/*.json")
+	if err != nil {
+		t.Fatalf("Received error: %s", err)
+	}
 	if len(files) == 0 {
 		t.Fatal("Expected to find dashboards")
 	}

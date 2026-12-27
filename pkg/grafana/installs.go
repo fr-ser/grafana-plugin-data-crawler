@@ -3,6 +3,7 @@ package grafana
 import (
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/url"
@@ -45,7 +46,7 @@ func UpdateInstalls(token string, databaseLocation string, now time.Time) (count
 	if err != nil {
 		return 0, err
 	}
-	defer db.Close()
+	defer func() { err = errors.Join(err, db.Close()) }()
 
 	startDay := installsFirstDay
 	var lastDay sql.NullInt64
@@ -66,7 +67,7 @@ func UpdateInstalls(token string, databaseLocation string, now time.Time) (count
 	return len(items), nil
 }
 
-func getInstalls(token string, startDay time.Time, endDay time.Time) ([]installsItem, error) {
+func getInstalls(token string, startDay time.Time, endDay time.Time) (items []installsItem, err error) {
 	query := url.Values{
 		"startDate": {startDay.Format(time.DateOnly)},
 		"endDate":   {endDay.Format(time.DateOnly)},
@@ -83,7 +84,7 @@ func getInstalls(token string, startDay time.Time, endDay time.Time) ([]installs
 	if err != nil {
 		return nil, fmt.Errorf("error requesting the installs: %w", err)
 	}
-	defer res.Body.Close()
+	defer func() { err = errors.Join(err, res.Body.Close()) }()
 
 	if res.StatusCode == http.StatusUnauthorized || res.StatusCode == http.StatusForbidden {
 		return nil, fmt.Errorf("the Grafana token was rejected (status code %d): is it expired?", res.StatusCode)
@@ -106,13 +107,13 @@ func getInstalls(token string, startDay time.Time, endDay time.Time) ([]installs
 	return installs.Items, nil
 }
 
-func saveInstalls(db *sql.DB, items []installsItem) error {
+func saveInstalls(db *sql.DB, items []installsItem) (err error) {
 	// a single transaction, as thousands of them would take very long on an SD card
 	tx, err := db.Begin()
 	if err != nil {
 		return fmt.Errorf("error starting to store the installs: %w", err)
 	}
-	defer func() { _ = tx.Rollback() }() // does nothing after the commit
+	defer func() { err = errors.Join(err, database.Rollback(tx)) }() // does nothing after the commit
 
 	for _, item := range items {
 		day, err := time.Parse(time.DateOnly, item.Date)

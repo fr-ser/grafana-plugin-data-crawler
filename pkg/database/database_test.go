@@ -7,14 +7,10 @@ import (
 )
 
 func TestOpenSetsBusyTimeout(t *testing.T) {
-	db, err := Open(t.TempDir() + "/plugin.db")
-	if err != nil {
-		t.Fatalf("Received error: %s", err)
-	}
-	defer db.Close()
+	db := openTestDatabase(t, t.TempDir()+"/plugin.db")
 
 	var timeout int
-	err = db.QueryRow("PRAGMA busy_timeout").Scan(&timeout)
+	err := db.QueryRow("PRAGMA busy_timeout").Scan(&timeout)
 	if err != nil {
 		t.Fatalf("Received error: %s", err)
 	}
@@ -25,14 +21,10 @@ func TestOpenSetsBusyTimeout(t *testing.T) {
 
 func TestOpenUsesGivenLocation(t *testing.T) {
 	databaseLocation := t.TempDir() + "/plugin.db"
-	db, err := Open(databaseLocation)
-	if err != nil {
-		t.Fatalf("Received error: %s", err)
-	}
-	defer db.Close()
+	db := openTestDatabase(t, databaseLocation)
 
 	var file string
-	err = db.QueryRow("SELECT file FROM pragma_database_list WHERE name = 'main'").Scan(&file)
+	err := db.QueryRow("SELECT file FROM pragma_database_list WHERE name = 'main'").Scan(&file)
 	if err != nil {
 		t.Fatalf("Received error: %s", err)
 	}
@@ -49,7 +41,7 @@ func TestOpenWaitsForLockFromOtherConnection(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Received error: %s", err)
 	}
-	defer lockingDB.Close()
+	t.Cleanup(func() { closeDatabase(t, lockingDB) })
 	_, err = lockingDB.Exec("CREATE TABLE test (value INTEGER)")
 	if err != nil {
 		t.Fatalf("Received error: %s", err)
@@ -63,20 +55,20 @@ func TestOpenWaitsForLockFromOtherConnection(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Received error: %s", err)
 	}
+	committed := make(chan error, 1)
 	go func() {
 		time.Sleep(300 * time.Millisecond)
-		_ = tx.Commit()
+		committed <- tx.Commit()
 	}()
 
-	db, err := Open(databaseLocation)
-	if err != nil {
-		t.Fatalf("Received error: %s", err)
-	}
-	defer db.Close()
+	db := openTestDatabase(t, databaseLocation)
 
 	// without a busy timeout this fails immediately with "database is locked"
 	_, err = db.Exec("INSERT INTO test (value) VALUES (2)")
 	if err != nil {
 		t.Errorf("Expected the write to wait for the lock. Received error: %s", err)
+	}
+	if err = <-committed; err != nil {
+		t.Errorf("Received error: %s", err)
 	}
 }

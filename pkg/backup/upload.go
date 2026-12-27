@@ -1,7 +1,9 @@
 package backup
 
 import (
+	"errors"
 	"fmt"
+	"io"
 	"os"
 
 	"github.com/dropbox/dropbox-sdk-go-unofficial/v6/dropbox"
@@ -28,16 +30,17 @@ func UploadDatabase(databaseLocation string, credentials DropboxCredentials) err
 	})
 }
 
-func uploadDatabase(databaseLocation string, config dropbox.Config) error {
+func uploadDatabase(databaseLocation string, config dropbox.Config) (err error) {
 	dropboxClient := files.New(config)
 
 	databaseFile, err := os.Open(databaseLocation)
 	if err != nil {
 		return fmt.Errorf("error opening database for upload: %w", err)
 	}
-	defer databaseFile.Close()
+	defer func() { err = errors.Join(err, databaseFile.Close()) }()
 
-	_, err = dropboxClient.Upload(newUploadArg(), databaseFile)
+	// NopCloser, as the HTTP client would otherwise close the file and closing it again is an error
+	_, err = dropboxClient.Upload(newUploadArg(), io.NopCloser(databaseFile))
 	if err != nil {
 		return fmt.Errorf("error during file upload: %w", err)
 	}

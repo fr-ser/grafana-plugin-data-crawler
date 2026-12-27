@@ -18,7 +18,7 @@ func readRows(t *testing.T, db *sql.DB, query string) []string {
 	if err != nil {
 		t.Fatalf("Received error: %s", err)
 	}
-	defer rows.Close()
+	defer func() { testutils.CheckError(t, rows.Close()) }()
 
 	columns, err := rows.Columns()
 	if err != nil {

@@ -28,7 +28,10 @@ func TestFindCommand(t *testing.T) {
 }
 
 func TestLogDestination(t *testing.T) {
-	command, _ := findCommand([]string{"backup"})
+	command, err := findCommand([]string{"backup"})
+	if err != nil {
+		t.Fatalf("Received error: %s", err)
+	}
 	for value, expected := range map[string]string{"": "./backup_database.log", "/tmp/other.log": "/tmp/other.log"} {
 		t.Setenv("LOG_DESTINATION", value)
 		config, err := loadConfig(command)

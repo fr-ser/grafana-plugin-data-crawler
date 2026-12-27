@@ -2,6 +2,7 @@
 package summary
 
 import (
+	"errors"
 	"fmt"
 
 	"grafana-plugin-loader/pkg/database"
@@ -56,19 +57,19 @@ func RefreshGithubReleases(databaseLocation string) error {
 
 // refresh replaces the whole table. That takes a moment but it is only done once a day, and the summary is always
 // correct, even if the source data was changed by hand or a previous refresh failed.
-func refresh(databaseLocation string, table string, insertQuery string) error {
+func refresh(databaseLocation string, table string, insertQuery string) (err error) {
 	db, err := database.Open(databaseLocation)
 	if err != nil {
 		return err
 	}
-	defer db.Close()
+	defer func() { err = errors.Join(err, db.Close()) }()
 
 	// in a transaction, so that the dashboards never see an empty table
 	tx, err := db.Begin()
 	if err != nil {
 		return fmt.Errorf("error starting the refresh of %s: %w", table, err)
 	}
-	defer func() { _ = tx.Rollback() }() // does nothing after the commit
+	defer func() { err = errors.Join(err, database.Rollback(tx)) }() // does nothing after the commit
 
 	// the delete comes first to get the write lock right away
 	if _, err = tx.Exec("DELETE FROM " + table); err != nil {

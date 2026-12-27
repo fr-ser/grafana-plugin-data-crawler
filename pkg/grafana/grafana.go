@@ -2,6 +2,7 @@ package grafana
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -35,7 +36,7 @@ func GetPluginData() (pluginData pluginDataStruct, err error) {
 		return pluginData, fmt.Errorf("error doing the request: %w", err)
 	}
 
-	defer res.Body.Close()
+	defer func() { err = errors.Join(err, res.Body.Close()) }()
 
 	if res.StatusCode != http.StatusOK {
 		return pluginData, fmt.Errorf("unexpected status code from the Grafana API: %d", res.StatusCode)
@@ -60,7 +61,7 @@ func SaveToDB(pluginData pluginDataStruct, databaseLocation string) (err error) 
 	if err != nil {
 		return err
 	}
-	defer db.Close()
+	defer func() { err = errors.Join(err, db.Close()) }()
 
 	for _, item := range pluginData.Items {
 		_, err = db.Exec(

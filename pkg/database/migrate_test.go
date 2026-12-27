@@ -16,8 +16,15 @@ func openTestDatabase(t *testing.T, databaseLocation string) *sql.DB {
 	if err != nil {
 		t.Fatalf("Received error: %s", err)
 	}
-	t.Cleanup(func() { db.Close() })
+	t.Cleanup(func() { closeDatabase(t, db) })
 	return db
+}
+
+func closeDatabase(t *testing.T, db *sql.DB) {
+	t.Helper()
+	if err := db.Close(); err != nil {
+		t.Errorf("Error closing the database: %s", err)
+	}
 }
 
 func execute(t *testing.T, databaseLocation string, query string) {
@@ -40,7 +47,10 @@ func assertInt(t *testing.T, databaseLocation string, query string, expected int
 
 func assertBackups(t *testing.T, databaseLocation string, expected ...string) {
 	t.Helper()
-	backups, _ := filepath.Glob(databaseLocation + ".backup*")
+	backups, err := filepath.Glob(databaseLocation + ".backup*")
+	if err != nil {
+		t.Fatalf("Received error: %s", err)
+	}
 	for i := range backups {
 		backups[i] = strings.TrimPrefix(backups[i], databaseLocation)
 	}

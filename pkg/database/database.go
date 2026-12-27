@@ -2,6 +2,7 @@ package database
 
 import (
 	"database/sql"
+	"errors"
 	"fmt"
 
 	// register the SQL driver
@@ -20,4 +21,12 @@ func Open(databaseLocation string) (*sql.DB, error) {
 		return nil, fmt.Errorf("error opening the database: %w", err)
 	}
 	return db, nil
+}
+
+// Rollback undoes the transaction. It does nothing if the transaction is already finished, e.g. after the commit.
+func Rollback(tx *sql.Tx) error {
+	if err := tx.Rollback(); err != nil && !errors.Is(err, sql.ErrTxDone) {
+		return fmt.Errorf("error rolling back: %w", err)
+	}
+	return nil
 }

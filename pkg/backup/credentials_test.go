@@ -10,6 +10,8 @@ import (
 	"testing"
 
 	"golang.org/x/oauth2"
+
+	"grafana-plugin-loader/pkg/testutils"
 )
 
 var testCredentials = DropboxCredentials{AppKey: "my-key", AppSecret: "my-secret", RefreshToken: "my-refresh-token"}
@@ -24,12 +26,14 @@ func startTokenServer(t *testing.T, status int, response string) (oauth2.Endpoin
 		if key != testCredentials.AppKey || secret != testCredentials.AppSecret {
 			t.Errorf("Received the wrong app credentials: %q %q", key, secret)
 		}
-		_ = r.ParseForm()
+		if err := r.ParseForm(); err != nil {
+			t.Errorf("Received error: %s", err)
+		}
 		*received = r.PostForm
 
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(status)
-		_, _ = w.Write([]byte(response))
+		testutils.Write(t, w, response)
 	}))
 	t.Cleanup(server.Close)
 
@@ -39,7 +43,7 @@ func startTokenServer(t *testing.T, status int, response string) (oauth2.Endpoin
 func TestDropboxCredentialsFile(t *testing.T) {
 	location := t.TempDir() + "/.dropbox_token"
 	// an existing file that everyone can read
-	_ = os.WriteFile(location, []byte("old-access-token"), 0644)
+	testutils.WriteFile(t, location, "old-access-token", 0644)
 
 	if err := WriteDropboxCredentials(location, testCredentials); err != nil {
 		t.Fatalf("Received error: %s", err)
@@ -76,7 +80,7 @@ func TestReadDropboxCredentialsInvalidFile(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			location := t.TempDir() + "/.dropbox_token"
-			_ = os.WriteFile(location, []byte(content), 0600)
+			testutils.WriteFile(t, location, content, 0600)
 
 			_, err := ReadDropboxCredentials(location)
 

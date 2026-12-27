@@ -4,11 +4,13 @@ import (
 	"errors"
 	"os"
 	"testing"
+
+	"grafana-plugin-loader/pkg/testutils"
 )
 
 func TestReadToken(t *testing.T) {
 	location := t.TempDir() + "/.token"
-	_ = os.WriteFile(location, []byte("my-token\n"), 0600)
+	testutils.WriteFile(t, location, "my-token\n", 0600)
 
 	token, err := ReadToken(location)
 
