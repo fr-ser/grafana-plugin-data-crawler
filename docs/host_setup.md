@@ -80,8 +80,8 @@ There are two ways to set them up:
 ## Alert for failed runs
 
 `grafana/provisioning/alerting/plugin-data-crawler.json` is a Grafana alert rule that also serves as a test for the alerting
-of the SQLite plugin. Every hour it checks for commands with a failed run in the past 24 hours, including runs that were
-aborted (still `running` after an hour).
+of the SQLite plugin. Every hour it checks for commands whose last run failed or was aborted (still `running` after an hour).
+The alert of a command resolves after its next successful run.
 
 To test it, make a run fail on purpose. This does not load any data, and it can take up to an hour until Grafana notices it:
 
@@ -91,8 +91,8 @@ GITHUB_TOKEN=./missing ./build/crawler load github traffic
 
 ### Telegram
 
-The alert sends a message when a command failed, repeats it once a day while it keeps failing, and sends another one when there
-was no failure for a day. This needs the token of a Telegram bot and the ID of the chat. Without them Grafana only shows the
+The alert sends a message with the latest error when a command failed, repeats it once a day while it keeps failing, and sends
+another one after a successful run. This needs the token of a Telegram bot and the ID of the chat. Without them Grafana only shows the
 alert.
 
 Add them as secrets `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` for the
