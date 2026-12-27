@@ -25,11 +25,10 @@ jobs:
           go-version: stable
           check-latest: true
           # Separate the cache key from the audit job. Otherwise the audit job, which finishes first,
-          # saves its smaller cache under the shared key and the tools are rebuilt on every run.
-          # The Makefile contains the tool versions.
+          # saves its smaller cache under the shared key and the dependencies are rebuilt on every run.
           cache-dependency-path: |
             go.mod
-            Makefile
+            go.sum
 
       - run: make install-dependencies
         id: install
