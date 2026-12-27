@@ -93,9 +93,8 @@ describes how to create the app and helps with errors.
 
 ### Setup
 
-Run `make install-dependencies` to download the Go dependencies and install the development tools
-(`gotestsum` and `golangci-lint`) into your Go bin folder (`go env GOPATH`/bin), which needs to be on
-your `PATH`.
+Run `make install-dependencies` to download the Go dependencies and install `golangci-lint` into your
+Go bin folder (`go env GOPATH`/bin), which needs to be on your `PATH`.
 
 ### Testing
 
