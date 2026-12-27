@@ -25,7 +25,7 @@ does not affect the others:
 
 The plugin and repository names are currently hardcoded in `pkg/grafana/` and `pkg/github_crawler/releases.go`.
 
-To add a data set, add a command to `pkg/crawler/`, a cron job to the `Makefile` and its name to the dashboards.
+To add a data set, add a command to `pkg/crawler/`, a cron job to `cron/configure.sh` and its name to the dashboards.
 The tests check that none of them is forgotten.
 
 ### Database
