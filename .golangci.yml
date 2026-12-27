@@ -1,6 +1,19 @@
 version: "2"
 
 linters:
+  # in addition to the default linters
+  enable:
+    # resources of HTTP requests and SQL queries that are not closed or checked
+    - bodyclose
+    - rowserrcheck
+    - sqlclosecheck
+    # errors that are lost or not wrapped
+    - errorlint
+    - nilerr
+    # simpler and more readable code
+    - misspell
+    - modernize
+    - unconvert
   exclusions:
     presets:
       # do not require checking the error of e.g. `defer db.Close()`

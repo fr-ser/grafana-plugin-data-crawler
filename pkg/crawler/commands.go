@@ -14,6 +14,9 @@ import (
 	"grafana-plugin-loader/pkg/utils"
 )
 
+// githubTimeout is the limit for a single request, as the client waits forever by default
+const githubTimeout = 30 * time.Second
+
 func loadGrafanaDownloads(config AppConfig, logger *zap.SugaredLogger) error {
 	pluginData, err := grafana.GetPluginData()
 	if err != nil {
@@ -50,7 +53,7 @@ func loadGrafanaInstalls(config AppConfig, logger *zap.SugaredLogger) error {
 
 func loadGithubReleases(config AppConfig, logger *zap.SugaredLogger) error {
 	// the releases are public, so they do not depend on a valid token
-	client, err := github.NewClient()
+	client, err := github.NewClient(github.WithTimeout(githubTimeout))
 	if err != nil {
 		return err
 	}
@@ -77,7 +80,7 @@ func loadGithubTraffic(config AppConfig, logger *zap.SugaredLogger) error {
 	if err != nil {
 		return err
 	}
-	client, err := github.NewClient(github.WithAuthToken(token))
+	client, err := github.NewClient(github.WithAuthToken(token), github.WithTimeout(githubTimeout))
 	if err != nil {
 		return err
 	}

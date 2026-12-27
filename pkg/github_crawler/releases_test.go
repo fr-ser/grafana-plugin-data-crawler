@@ -11,10 +11,6 @@ import (
 	"grafana-plugin-loader/pkg/testutils"
 )
 
-func strPointer(x string) *string {
-	return &x
-}
-
 // assertStoredReleases compares the stored rows (ordered by orderBy) with the expected releases.
 // Every expected release must have exactly one asset, as the database has one row per asset.
 func assertStoredReleases(t *testing.T, db *sql.DB, orderBy string, now int64, expected []*github.RepositoryRelease) {
@@ -70,11 +66,11 @@ func TestGetAndStoreReleasesMultiReleases(t *testing.T) {
 	testReleases := []*github.RepositoryRelease{
 		{
 			TagName: "1.0.0",
-			Assets:  []*github.ReleaseAsset{{Name: strPointer("asset.zip"), DownloadCount: intPointer(5)}},
+			Assets:  []*github.ReleaseAsset{{Name: new("asset.zip"), DownloadCount: new(5)}},
 		},
 		{
 			TagName: "1.1.0",
-			Assets:  []*github.ReleaseAsset{{Name: strPointer("asset.zip"), DownloadCount: intPointer(7)}},
+			Assets:  []*github.ReleaseAsset{{Name: new("asset.zip"), DownloadCount: new(7)}},
 		},
 	}
 
@@ -94,8 +90,8 @@ func TestGetAndStoreReleasesMultiAssets(t *testing.T) {
 		{
 			TagName: "1.0.0",
 			Assets: []*github.ReleaseAsset{
-				{Name: strPointer("asset1.zip"), DownloadCount: intPointer(5)},
-				{Name: strPointer("asset2.zip"), DownloadCount: intPointer(7)},
+				{Name: new("asset1.zip"), DownloadCount: new(5)},
+				{Name: new("asset2.zip"), DownloadCount: new(7)},
 			},
 		},
 	}
@@ -104,11 +100,11 @@ func TestGetAndStoreReleasesMultiAssets(t *testing.T) {
 	expectedStoredReleases := []*github.RepositoryRelease{
 		{
 			TagName: "1.0.0",
-			Assets:  []*github.ReleaseAsset{{Name: strPointer("asset1.zip"), DownloadCount: intPointer(5)}},
+			Assets:  []*github.ReleaseAsset{{Name: new("asset1.zip"), DownloadCount: new(5)}},
 		},
 		{
 			TagName: "1.0.0",
-			Assets:  []*github.ReleaseAsset{{Name: strPointer("asset2.zip"), DownloadCount: intPointer(7)}},
+			Assets:  []*github.ReleaseAsset{{Name: new("asset2.zip"), DownloadCount: new(7)}},
 		},
 	}
 

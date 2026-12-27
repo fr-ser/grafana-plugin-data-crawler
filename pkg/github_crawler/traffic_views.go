@@ -33,7 +33,7 @@ func StoreTrafficViews(views []*github.TrafficData, databaseLocation string) err
 			item.Timestamp.Unix(), item.Count, item.Uniques,
 		)
 		if err != nil {
-			return fmt.Errorf("error inserting row: %s", err)
+			return fmt.Errorf("error inserting row: %w", err)
 		}
 	}
 
