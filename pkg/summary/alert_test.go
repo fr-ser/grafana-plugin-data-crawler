@@ -21,12 +21,14 @@ func TestFailedRunsAlert(t *testing.T) {
 		err     any
 	}{
 		{"aborted", 2 * 3600, "running", nil},
-		{"failed", 7200, "failed", "old error"},
-		{"failed", 3600, "failed", "latest error"},
-		{"failed", 60, "success", nil},
-		{"failed_long_ago", day + 60, "failed", "error"},
-		{"running", 60, "running", nil},
-		{"success", 60, "success", nil},
+		{"failed", 4 * day, "success", nil},
+		{"failed", 3 * day, "failed", "old error"},
+		{"failed", 2 * day, "failed", "latest error"},
+		{"failed", 60, "running", nil},
+		{"fixed", 3600, "failed", "error"},
+		{"fixed", 60, "success", nil},
+		{"load_github", 3600, "failed", "the command was renamed"},
+		{"only_running", 60, "running", nil},
 	} {
 		insert(
 			t, db, "INSERT INTO crawler_runs (command, timestamp, status, error) VALUES (?, ?, ?, ?)",
@@ -58,7 +60,7 @@ func TestFailedRunsAlert(t *testing.T) {
 		}
 	}
 	assertRows(t, db, queries[0].Model.QueryText+" ORDER BY command", []string{
-		"aborted 1", "failed 2", "failed_long_ago 0", "running 0", "success 0",
+		"aborted 1", "failed 1", "fixed 0",
 	})
 
 	// not formatted with Go, as SQLite handles the variable TZ differently
@@ -67,9 +69,7 @@ func TestFailedRunsAlert(t *testing.T) {
 	}
 	assertRows(t, db, queries[2].Model.QueryText+" ORDER BY command", []string{
 		fmt.Sprintf("aborted aborted before it finished %s none 1", localTime(2*3600)),
-		fmt.Sprintf("failed latest error %s %s 2", localTime(3600), localTime(60)),
-		"failed_long_ago none none none 0",
-		"running none none none 0",
-		fmt.Sprintf("success none none %s 0", localTime(60)),
+		fmt.Sprintf("failed latest error %s %s 2", localTime(2*day), localTime(4*day)),
+		fmt.Sprintf("fixed none %s %[1]s 0", localTime(60)),
 	})
 }
