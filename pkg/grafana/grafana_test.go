@@ -22,7 +22,7 @@ func TestGetPluginDataErrorStatus(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusInternalServerError)
 		// a valid JSON body must not be mistaken for an empty list of versions
-		_, _ = w.Write([]byte(`{"message": "internal error"}`))
+		testutils.Write(t, w, `{"message": "internal error"}`)
 	}))
 	defer server.Close()
 
@@ -49,7 +49,7 @@ func TestGetPluginData(t *testing.T) {
 			t.Errorf("Expected to request '%s', got: %s", pluginDataPath, r.URL.Path)
 		}
 		w.WriteHeader(http.StatusOK)
-		_, _ = w.Write([]byte(testData))
+		testutils.Write(t, w, testData)
 	}))
 	defer server.Close()
 
@@ -86,13 +86,15 @@ func TestSaveToDB(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Received error: %s", err)
 	}
-	defer func() { _ = rows.Close() }()
+	defer func() { testutils.CheckError(t, rows.Close()) }()
 	storedPluginData := pluginDataStruct{Items: []pluginDataItem{}}
 
 	for rows.Next() {
 		var timestamp int64
 		var item pluginDataItem
-		_ = rows.Scan(&timestamp, &item.Version, &item.Downloads)
+		if err = rows.Scan(&timestamp, &item.Version, &item.Downloads); err != nil {
+			t.Fatalf("Received error: %s", err)
+		}
 
 		storedPluginData.Items = append(storedPluginData.Items, item)
 		if math.Abs(float64(now-timestamp)) > 1 {

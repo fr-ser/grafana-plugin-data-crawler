@@ -20,7 +20,7 @@ func serveInstalls(t *testing.T, status int, body string) *[]*http.Request {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		requests = append(requests, r)
 		w.WriteHeader(status)
-		_, _ = w.Write([]byte(body))
+		testutils.Write(t, w, body)
 	}))
 	t.Cleanup(server.Close)
 	useTestServer(t, server.URL)
@@ -38,7 +38,7 @@ func readInstalls(t *testing.T, db *sql.DB) []installsRow {
 	if err != nil {
 		t.Fatalf("Received error: %s", err)
 	}
-	defer func() { _ = rows.Close() }()
+	defer func() { testutils.CheckError(t, rows.Close()) }()
 
 	result := []installsRow{}
 	for rows.Next() {

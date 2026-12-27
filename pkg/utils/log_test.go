@@ -1,16 +1,17 @@
 package utils
 
 import (
-	"os"
 	"strings"
 	"testing"
+
+	"grafana-plugin-loader/pkg/testutils"
 )
 
 func TestLogRotate(t *testing.T) {
 	tmpDir := t.TempDir()
 	var logMaxSizeBytes int64 = 1
 	logDestination := tmpDir + "/app.log"
-	_ = os.WriteFile(logDestination, []byte("old-file"), 0644)
+	testutils.WriteFile(t, logDestination, "old-file", 0644)
 
 	err := maybeRotateFile(logDestination, logMaxSizeBytes)
 
@@ -18,8 +19,8 @@ func TestLogRotate(t *testing.T) {
 		t.Errorf("Received error: %s", err)
 	}
 
-	fileContent, _ := os.ReadFile(logDestination + ".backup")
-	if !strings.Contains(string(fileContent), "old-file") {
+	fileContent := testutils.ReadFile(t, logDestination+".backup")
+	if !strings.Contains(fileContent, "old-file") {
 		t.Errorf("The newly created backup file does not have the right content")
 	}
 }
@@ -28,8 +29,8 @@ func TestLogRotateDeletePrevious(t *testing.T) {
 	tmpDir := t.TempDir()
 	var logMaxSizeBytes int64 = 1
 	logDestination := tmpDir + "/app.log"
-	_ = os.WriteFile(logDestination+".backup", []byte("previous-backup"), 0644)
-	_ = os.WriteFile(logDestination, []byte("old-log"), 0644)
+	testutils.WriteFile(t, logDestination+".backup", "previous-backup", 0644)
+	testutils.WriteFile(t, logDestination, "old-log", 0644)
 
 	err := maybeRotateFile(logDestination, logMaxSizeBytes)
 
@@ -37,8 +38,8 @@ func TestLogRotateDeletePrevious(t *testing.T) {
 		t.Errorf("Received error: %s", err)
 	}
 
-	fileContent, _ := os.ReadFile(logDestination + ".backup")
-	if strings.Contains(string(fileContent), "previous-backup") {
+	fileContent := testutils.ReadFile(t, logDestination+".backup")
+	if strings.Contains(fileContent, "previous-backup") {
 		t.Errorf("The previous backup content still exists")
 	}
 }

@@ -68,7 +68,7 @@ func (r *Run) Store() (err error) {
 	}
 	defer func() {
 		if err != nil {
-			_ = db.Close()
+			err = errors.Join(err, db.Close())
 		}
 	}()
 
@@ -76,7 +76,7 @@ func (r *Run) Store() (err error) {
 	if err != nil {
 		return fmt.Errorf("error starting to store the run: %w", err)
 	}
-	defer func() { _ = tx.Rollback() }() // does nothing after the commit
+	defer func() { err = errors.Join(err, database.Rollback(tx)) }() // does nothing after the commit
 
 	result, err := tx.Exec(
 		"INSERT INTO crawler_runs (command, timestamp, status) VALUES (?, ?, ?)",

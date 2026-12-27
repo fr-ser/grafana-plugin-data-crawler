@@ -1,6 +1,7 @@
 package grafana
 
 import (
+	"errors"
 	"fmt"
 	"time"
 
@@ -49,12 +50,12 @@ func CheckInstallsFactor(databaseLocation string, now time.Time) error {
 }
 
 // getInstallsDivisors returns the greatest common divisor of the installs of each day since the start day
-func getInstallsDivisors(databaseLocation string, startDay time.Time) (map[int64]int64, error) {
+func getInstallsDivisors(databaseLocation string, startDay time.Time) (divisors map[int64]int64, err error) {
 	db, err := database.Open(databaseLocation)
 	if err != nil {
 		return nil, err
 	}
-	defer func() { _ = db.Close() }()
+	defer func() { err = errors.Join(err, db.Close()) }()
 
 	rows, err := db.Query(
 		"SELECT day, installs FROM grafana_installs WHERE day >= ?", startDay.Truncate(24*time.Hour).Unix(),
@@ -62,9 +63,9 @@ func getInstallsDivisors(databaseLocation string, startDay time.Time) (map[int64
 	if err != nil {
 		return nil, fmt.Errorf("error reading the installs: %w", err)
 	}
-	defer func() { _ = rows.Close() }()
+	defer func() { err = errors.Join(err, rows.Close()) }()
 
-	divisors := map[int64]int64{}
+	divisors = map[int64]int64{}
 	for rows.Next() {
 		var day, installs int64
 		if err = rows.Scan(&day, &installs); err != nil {

@@ -2,6 +2,7 @@ package github_crawler
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
@@ -35,12 +36,12 @@ func GetReleases(ctx context.Context, client *github.Client) ([]*github.Reposito
 }
 
 // StoreReleases stores the download count for releases from Github in the SQLite database
-func StoreReleases(releases []*github.RepositoryRelease, databaseLocation string) error {
+func StoreReleases(releases []*github.RepositoryRelease, databaseLocation string) (err error) {
 	db, err := database.Open(databaseLocation)
 	if err != nil {
 		return err
 	}
-	defer func() { _ = db.Close() }()
+	defer func() { err = errors.Join(err, db.Close()) }()
 
 	for _, release := range releases {
 		for _, asset := range release.Assets {

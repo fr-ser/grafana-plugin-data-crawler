@@ -8,6 +8,8 @@ import (
 	"testing"
 
 	"github.com/google/go-github/v93/github"
+
+	"grafana-plugin-loader/pkg/testutils"
 )
 
 // serveGithub returns a client that sends its requests to the given handler
@@ -30,11 +32,11 @@ func TestGetReleasesLoadsAllPages(t *testing.T) {
 			t.Errorf("Unexpected path: %s", r.URL.Path)
 		}
 		if r.URL.Query().Get("page") == "2" {
-			_, _ = w.Write([]byte(`[{"tag_name": "v1.0.0"}]`))
+			testutils.Write(t, w, `[{"tag_name": "v1.0.0"}]`)
 			return
 		}
 		w.Header().Set("Link", fmt.Sprintf(`<http://%s%s?page=2>; rel="next"`, r.Host, r.URL.Path))
-		_, _ = w.Write([]byte(`[{"tag_name": "v3.0.0"}, {"tag_name": "v2.0.0"}]`))
+		testutils.Write(t, w, `[{"tag_name": "v3.0.0"}, {"tag_name": "v2.0.0"}]`)
 	})
 
 	releases, err := GetReleases(context.Background(), client)
@@ -51,7 +53,7 @@ func TestGetTrafficViews(t *testing.T) {
 		if r.URL.Path != "/repos/fr-ser/grafana-sqlite-datasource/traffic/views" {
 			t.Errorf("Unexpected path: %s", r.URL.Path)
 		}
-		_, _ = w.Write([]byte(`{"count": 5, "uniques": 3, "views": [{"timestamp": "2026-12-25T00:00:00Z", "count": 5, "uniques": 3}]}`))
+		testutils.Write(t, w, `{"count": 5, "uniques": 3, "views": [{"timestamp": "2026-12-25T00:00:00Z", "count": 5, "uniques": 3}]}`)
 	})
 
 	views, err := GetTrafficViews(context.Background(), client)

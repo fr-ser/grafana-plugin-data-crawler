@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"embed"
+	"errors"
 	"fmt"
 	"io/fs"
 	"os"
@@ -41,7 +42,7 @@ func migrate(databaseLocation string, files fs.FS) (oldVersion int, newVersion i
 	if err != nil {
 		return 0, 0, err
 	}
-	defer func() { _ = db.Close() }()
+	defer func() { err = errors.Join(err, db.Close()) }()
 
 	// a transaction belongs to one connection, so all of its statements need to use the same one
 	ctx := context.Background()
@@ -49,7 +50,7 @@ func migrate(databaseLocation string, files fs.FS) (oldVersion int, newVersion i
 	if err != nil {
 		return 0, 0, fmt.Errorf("error connecting to the database: %w", err)
 	}
-	defer func() { _ = conn.Close() }()
+	defer func() { err = errors.Join(err, conn.Close()) }()
 
 	// check without a lock first, as there is usually nothing to do
 	oldVersion, err = readVersion(ctx, conn)
@@ -66,7 +67,8 @@ func migrate(databaseLocation string, files fs.FS) (oldVersion int, newVersion i
 	}
 	defer func() {
 		if err != nil {
-			_, _ = conn.ExecContext(ctx, "ROLLBACK")
+			_, rollbackErr := conn.ExecContext(ctx, "ROLLBACK")
+			err = errors.Join(err, rollbackErr)
 		}
 	}()
 

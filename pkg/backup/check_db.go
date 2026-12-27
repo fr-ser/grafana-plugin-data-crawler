@@ -1,24 +1,25 @@
 package backup
 
 import (
+	"errors"
 	"fmt"
 
 	"grafana-plugin-loader/pkg/database"
 )
 
 // CheckDatabaseConsistency returns an error if the database is somehow malformed
-func CheckDatabaseConsistency(databaseLocation string) error {
+func CheckDatabaseConsistency(databaseLocation string) (err error) {
 	db, err := database.Open(databaseLocation)
 	if err != nil {
 		return err
 	}
-	defer func() { _ = db.Close() }()
+	defer func() { err = errors.Join(err, db.Close()) }()
 
 	rows, err := db.Query("PRAGMA quick_check")
 	if err != nil {
 		return fmt.Errorf("error executing query: %w", err)
 	}
-	defer func() { _ = rows.Close() }()
+	defer func() { err = errors.Join(err, rows.Close()) }()
 
 	for rows.Next() {
 		var result string

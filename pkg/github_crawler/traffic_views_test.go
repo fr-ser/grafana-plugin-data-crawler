@@ -30,13 +30,15 @@ func TestGetAndStoreTrafficViews(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Received error: %s", err)
 	}
-	defer func() { _ = rows.Close() }()
+	defer func() { testutils.CheckError(t, rows.Close()) }()
 	storedViews := []*github.TrafficData{}
 
 	for rows.Next() {
 		var timestamp int64
 		item := github.TrafficData{}
-		_ = rows.Scan(&timestamp, &item.Count, &item.Uniques)
+		if err = rows.Scan(&timestamp, &item.Count, &item.Uniques); err != nil {
+			t.Fatalf("Received error: %s", err)
+		}
 
 		item.Timestamp = &github.Timestamp{Time: time.Unix(timestamp, 0)}
 
@@ -53,16 +55,19 @@ func TestGetAndStoreTrafficViews(t *testing.T) {
 
 func TestGetAndStoreTrafficViewsUpdate(t *testing.T) {
 	db, databaseLocation := testutils.CreateDatabase(t)
-	_, _ = db.Exec(
+	_, err := db.Exec(
 		"INSERT INTO github_traffic_views (timestamp, count, uniques) VALUES (123, 2, 1)",
 	)
+	if err != nil {
+		t.Fatalf("Received error: %s", err)
+	}
 
 	testViews := []*github.TrafficData{
 		{Count: new(33), Uniques: new(22), Timestamp: &github.Timestamp{Time: time.Unix(123, 0)}},
 		{Count: new(55), Uniques: new(44), Timestamp: &github.Timestamp{Time: time.Unix(456, 0)}},
 	}
 
-	err := StoreTrafficViews(testViews, databaseLocation)
+	err = StoreTrafficViews(testViews, databaseLocation)
 
 	if err != nil {
 		t.Errorf("Received error: %s", err)
@@ -74,13 +79,15 @@ func TestGetAndStoreTrafficViewsUpdate(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Received error: %s", err)
 	}
-	defer func() { _ = rows.Close() }()
+	defer func() { testutils.CheckError(t, rows.Close()) }()
 	storedViews := []*github.TrafficData{}
 
 	for rows.Next() {
 		var timestamp int64
 		item := github.TrafficData{}
-		_ = rows.Scan(&timestamp, &item.Count, &item.Uniques)
+		if err = rows.Scan(&timestamp, &item.Count, &item.Uniques); err != nil {
+			t.Fatalf("Received error: %s", err)
+		}
 
 		item.Timestamp = &github.Timestamp{Time: time.Unix(timestamp, 0)}
 

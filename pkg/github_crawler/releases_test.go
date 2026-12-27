@@ -21,7 +21,7 @@ func assertStoredReleases(t *testing.T, db *sql.DB, orderBy string, now int64, e
 	if err != nil {
 		t.Fatalf("Received error: %s", err)
 	}
-	defer func() { _ = rows.Close() }()
+	defer func() { testutils.CheckError(t, rows.Close()) }()
 
 	count := 0
 	for rows.Next() {

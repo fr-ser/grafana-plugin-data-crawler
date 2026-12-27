@@ -4,12 +4,13 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
-	"os"
 	"strings"
 	"testing"
 
 	"github.com/dropbox/dropbox-sdk-go-unofficial/v6/dropbox"
 	"github.com/dropbox/dropbox-sdk-go-unofficial/v6/dropbox/files"
+
+	"grafana-plugin-loader/pkg/testutils"
 )
 
 func TestUploadArgOverwritesPreviousBackup(t *testing.T) {
@@ -28,13 +29,16 @@ func TestUploadDatabaseRequestsAnAccessToken(t *testing.T) {
 		`{"access_token": "my-access-token", "token_type": "bearer", "expires_in": 14400}`)
 	var authorization, uploaded string
 	dropboxServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		content, _ := io.ReadAll(r.Body)
+		content, err := io.ReadAll(r.Body)
+		if err != nil {
+			t.Errorf("Received error: %s", err)
+		}
 		authorization, uploaded = r.Header.Get("Authorization"), string(content)
-		_, _ = w.Write([]byte("{}"))
+		testutils.Write(t, w, "{}")
 	}))
 	defer dropboxServer.Close()
 	database := t.TempDir() + "/plugin.db"
-	_ = os.WriteFile(database, []byte("my-database"), 0600)
+	testutils.WriteFile(t, database, "my-database", 0600)
 
 	err := uploadDatabase(database, dropbox.Config{
 		Client:       testCredentials.httpClient(endpoint),
@@ -58,7 +62,7 @@ func TestUploadDatabaseRequestsAnAccessToken(t *testing.T) {
 func TestUploadDatabaseReportsRevokedRefreshToken(t *testing.T) {
 	endpoint, _ := startTokenServer(t, http.StatusBadRequest, `{"error": "invalid_grant"}`)
 	database := t.TempDir() + "/plugin.db"
-	_ = os.WriteFile(database, []byte("my-database"), 0600)
+	testutils.WriteFile(t, database, "my-database", 0600)
 
 	err := uploadDatabase(database, dropbox.Config{Client: testCredentials.httpClient(endpoint)})
 

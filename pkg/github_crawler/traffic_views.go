@@ -2,6 +2,7 @@ package github_crawler
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/google/go-github/v93/github"
@@ -19,12 +20,12 @@ func GetTrafficViews(ctx context.Context, client *github.Client) ([]*github.Traf
 }
 
 // StoreTrafficViews stores page views from Github in the SQLite database
-func StoreTrafficViews(views []*github.TrafficData, databaseLocation string) error {
+func StoreTrafficViews(views []*github.TrafficData, databaseLocation string) (err error) {
 	db, err := database.Open(databaseLocation)
 	if err != nil {
 		return err
 	}
-	defer func() { _ = db.Close() }()
+	defer func() { err = errors.Join(err, db.Close()) }()
 
 	for _, item := range views {
 		_, err = db.Exec(

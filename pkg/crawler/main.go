@@ -109,7 +109,6 @@ func main() {
 	if err = run.Finish(); err != nil {
 		logger.Warnf("this run is unfinished in the monitoring: %v", err)
 	}
-	_ = logger.Sync()
 }
 
 func migrate(config AppConfig, logger *zap.SugaredLogger) error {
