@@ -54,7 +54,7 @@ func getInstallsDivisors(databaseLocation string, startDay time.Time) (map[int64
 	if err != nil {
 		return nil, err
 	}
-	defer db.Close()
+	defer func() { _ = db.Close() }()
 
 	rows, err := db.Query(
 		"SELECT day, installs FROM grafana_installs WHERE day >= ?", startDay.Truncate(24*time.Hour).Unix(),
@@ -62,7 +62,7 @@ func getInstallsDivisors(databaseLocation string, startDay time.Time) (map[int64
 	if err != nil {
 		return nil, fmt.Errorf("error reading the installs: %w", err)
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 
 	divisors := map[int64]int64{}
 	for rows.Next() {

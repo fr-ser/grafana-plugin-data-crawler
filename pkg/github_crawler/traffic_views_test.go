@@ -30,7 +30,7 @@ func TestGetAndStoreTrafficViews(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Received error: %s", err)
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	storedViews := []*github.TrafficData{}
 
 	for rows.Next() {
@@ -74,7 +74,7 @@ func TestGetAndStoreTrafficViewsUpdate(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Received error: %s", err)
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	storedViews := []*github.TrafficData{}
 
 	for rows.Next() {

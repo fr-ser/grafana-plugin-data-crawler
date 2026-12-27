@@ -45,7 +45,7 @@ func UpdateInstalls(token string, databaseLocation string, now time.Time) (count
 	if err != nil {
 		return 0, err
 	}
-	defer db.Close()
+	defer func() { _ = db.Close() }()
 
 	startDay := installsFirstDay
 	var lastDay sql.NullInt64
@@ -83,7 +83,7 @@ func getInstalls(token string, startDay time.Time, endDay time.Time) ([]installs
 	if err != nil {
 		return nil, fmt.Errorf("error requesting the installs: %w", err)
 	}
-	defer res.Body.Close()
+	defer func() { _ = res.Body.Close() }()
 
 	if res.StatusCode == http.StatusUnauthorized || res.StatusCode == http.StatusForbidden {
 		return nil, fmt.Errorf("the Grafana token was rejected (status code %d): is it expired?", res.StatusCode)

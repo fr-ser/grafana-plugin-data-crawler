@@ -40,7 +40,7 @@ func StoreReleases(releases []*github.RepositoryRelease, databaseLocation string
 	if err != nil {
 		return err
 	}
-	defer db.Close()
+	defer func() { _ = db.Close() }()
 
 	for _, release := range releases {
 		for _, asset := range release.Assets {

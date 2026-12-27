@@ -11,7 +11,7 @@ func TestOpenSetsBusyTimeout(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Received error: %s", err)
 	}
-	defer db.Close()
+	defer func() { _ = db.Close() }()
 
 	var timeout int
 	err = db.QueryRow("PRAGMA busy_timeout").Scan(&timeout)
@@ -29,7 +29,7 @@ func TestOpenUsesGivenLocation(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Received error: %s", err)
 	}
-	defer db.Close()
+	defer func() { _ = db.Close() }()
 
 	var file string
 	err = db.QueryRow("SELECT file FROM pragma_database_list WHERE name = 'main'").Scan(&file)
@@ -49,7 +49,7 @@ func TestOpenWaitsForLockFromOtherConnection(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Received error: %s", err)
 	}
-	defer lockingDB.Close()
+	defer func() { _ = lockingDB.Close() }()
 	_, err = lockingDB.Exec("CREATE TABLE test (value INTEGER)")
 	if err != nil {
 		t.Fatalf("Received error: %s", err)
@@ -72,7 +72,7 @@ func TestOpenWaitsForLockFromOtherConnection(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Received error: %s", err)
 	}
-	defer db.Close()
+	defer func() { _ = db.Close() }()
 
 	// without a busy timeout this fails immediately with "database is locked"
 	_, err = db.Exec("INSERT INTO test (value) VALUES (2)")

@@ -41,7 +41,7 @@ func migrate(databaseLocation string, files fs.FS) (oldVersion int, newVersion i
 	if err != nil {
 		return 0, 0, err
 	}
-	defer db.Close()
+	defer func() { _ = db.Close() }()
 
 	// a transaction belongs to one connection, so all of its statements need to use the same one
 	ctx := context.Background()
@@ -49,7 +49,7 @@ func migrate(databaseLocation string, files fs.FS) (oldVersion int, newVersion i
 	if err != nil {
 		return 0, 0, fmt.Errorf("error connecting to the database: %w", err)
 	}
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 
 	// check without a lock first, as there is usually nothing to do
 	oldVersion, err = readVersion(ctx, conn)

@@ -14,11 +14,6 @@ linters:
     - misspell
     - modernize
     - unconvert
-  exclusions:
-    presets:
-      # do not require checking the error of e.g. `defer db.Close()`
-      # (this was the default behavior of golangci-lint v1)
-      - std-error-handling
 
 formatters:
   enable:

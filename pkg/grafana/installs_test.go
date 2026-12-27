@@ -38,7 +38,7 @@ func readInstalls(t *testing.T, db *sql.DB) []installsRow {
 	if err != nil {
 		t.Fatalf("Received error: %s", err)
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 
 	result := []installsRow{}
 	for rows.Next() {

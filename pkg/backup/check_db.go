@@ -12,13 +12,13 @@ func CheckDatabaseConsistency(databaseLocation string) error {
 	if err != nil {
 		return err
 	}
-	defer db.Close()
+	defer func() { _ = db.Close() }()
 
 	rows, err := db.Query("PRAGMA quick_check")
 	if err != nil {
 		return fmt.Errorf("error executing query: %w", err)
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 
 	for rows.Next() {
 		var result string

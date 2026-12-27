@@ -86,7 +86,7 @@ func TestSaveToDB(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Received error: %s", err)
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	storedPluginData := pluginDataStruct{Items: []pluginDataItem{}}
 
 	for rows.Next() {

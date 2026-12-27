@@ -16,7 +16,7 @@ func openTestDatabase(t *testing.T, databaseLocation string) *sql.DB {
 	if err != nil {
 		t.Fatalf("Received error: %s", err)
 	}
-	t.Cleanup(func() { db.Close() })
+	t.Cleanup(func() { _ = db.Close() })
 	return db
 }
 

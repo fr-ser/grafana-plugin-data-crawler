@@ -24,7 +24,7 @@ func StoreTrafficViews(views []*github.TrafficData, databaseLocation string) err
 	if err != nil {
 		return err
 	}
-	defer db.Close()
+	defer func() { _ = db.Close() }()
 
 	for _, item := range views {
 		_, err = db.Exec(

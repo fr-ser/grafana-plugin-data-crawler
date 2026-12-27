@@ -61,7 +61,7 @@ func refresh(databaseLocation string, table string, insertQuery string) error {
 	if err != nil {
 		return err
 	}
-	defer db.Close()
+	defer func() { _ = db.Close() }()
 
 	// in a transaction, so that the dashboards never see an empty table
 	tx, err := db.Begin()

@@ -23,6 +23,6 @@ func CreateDatabase(t *testing.T) (db *sql.DB, databaseLocation string) {
 	if err != nil {
 		t.Fatalf("Error opening the database: %s", err)
 	}
-	t.Cleanup(func() { db.Close() })
+	t.Cleanup(func() { _ = db.Close() })
 	return db, databaseLocation
 }
