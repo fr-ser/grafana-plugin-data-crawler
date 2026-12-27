@@ -91,8 +91,8 @@ GITHUB_TOKEN=./missing ./build/crawler load github traffic
 
 ### Telegram
 
-The alert sends a message when a command failed, repeats it once a day while it keeps failing, and sends another one when there
-was no failure for a day. This needs the token of a Telegram bot and the ID of the chat. Without them Grafana only shows the
+The alert sends a message with the latest error when a command failed, repeats it once a day while it keeps failing, and sends
+another one when there was no failure for a day. This needs the token of a Telegram bot and the ID of the chat. Without them Grafana only shows the
 alert.
 
 Add them as secrets `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` for the
