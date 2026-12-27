@@ -8,7 +8,6 @@ require (
 	github.com/google/go-github/v93 v93.0.0
 	go.uber.org/zap v1.17.0
 	golang.org/x/oauth2 v0.0.0-20211104180415-d3ed0bb246c8
-	gotest.tools/gotestsum v1.13.0
 	modernc.org/sqlite v1.14.3
 )
 
@@ -41,6 +40,7 @@ require (
 	golang.org/x/mod v0.27.0 // indirect
 	golang.org/x/sys v0.36.0 // indirect
 	golang.org/x/tools v0.36.0 // indirect
+	gotest.tools/gotestsum v1.13.0 // indirect
 	lukechampine.com/uint128 v1.1.1 // indirect
 	modernc.org/cc/v3 v3.35.18 // indirect
 	modernc.org/ccgo/v3 v3.12.95 // indirect
