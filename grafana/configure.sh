@@ -49,7 +49,7 @@ if [ "${1:-}" = --if-changed ]; then
 	fi
 	# nobody can enter a password in a deployment
 	if ! sudo -n true; then
-		echo "sudo needs a password: run make configure-grafana on this machine if the files in grafana/ changed"
+		echo "sudo needs a password: run make configure-grafana on this machine if files in grafana/ other than the dashboards changed"
 		exit 0
 	fi
 	if is_up_to_date; then

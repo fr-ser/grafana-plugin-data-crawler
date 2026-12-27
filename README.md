@@ -5,7 +5,7 @@
 A small hobby project, mainly to test the
 [frser-sqlite-datasource](https://grafana.com/grafana/plugins/frser-sqlite-datasource/) Grafana plugin
 ([source code](https://github.com/fr-ser/grafana-sqlite-datasource)) with real data: it stores the download and
-traffic numbers of the plugin in a SQLite database and charts them with the dashboards in `dashboards/`.
+traffic numbers of the plugin in a SQLite database and charts them with the dashboards in `grafana/dashboards/`.
 
 It is meant to run once a day via cron, e.g. on a Raspberry Pi Zero.
 
@@ -35,7 +35,7 @@ back to an older version.
 
 ### Monitoring
 
-Every command stores its runs and log lines in the database, which the dashboard `dashboards/crawler_dashboard.json` shows.
+Every command stores its runs and log lines in the database, which the dashboard `grafana/dashboards/crawler_dashboard.json` shows.
 An optional [Grafana alert](docs/host_setup.md#alert-for-failed-runs) reports failed runs. If a run is missing in the
 dashboard, check the log files, as they do not depend on the database.
 
