@@ -112,8 +112,9 @@ does not remove them there. To stop the messages, delete `.telegram_token` on th
 The workflow `.github/workflows/deploy.yml` runs `make deploy` for the `main` branch. It only runs when it is started by
 hand: Actions > Deploy > Run workflow. It does not run the tests, so check that they passed on `main`.
 
-It updates an existing installation, so do the [first deployment](#deployment) by hand. This includes
-`make configure-grafana`, as Grafana otherwise does not load the [dashboards](#dashboards).
+It updates an existing installation, so do the [first deployment](#deployment) by hand. This includes the cron
+jobs and `make configure-grafana`, and `sudo` must not need a password. If any of this is missing, the workflow fails before it
+changes the installation.
 
 1. SSH on the device has to be reachable from the internet.
 2. Create an SSH key without a passphrase that is only used for this. Add its public key to `~/.ssh/authorized_keys` on the

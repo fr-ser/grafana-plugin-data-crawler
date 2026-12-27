@@ -66,6 +66,12 @@ update-cron:
 	@if crontab -l | grep -qF "cd $${PWD} && ./build/"; then $(MAKE) --no-print-directory configure-cron; \
 		else echo "skipped the cron jobs, as make configure-cron never ran in this folder"; fi
 
+# Used by the deployment with REQUIRE_FULL_SETUP. The new files are still in the folder .deploy at that point.
+check-setup:
+	@crontab -l | grep -qF "cd $${PWD} && ./build/" || \
+		{ echo "there are no cron jobs for this folder: run make configure-cron on this machine" >&2; exit 1; }
+	@./.deploy/grafana/configure.sh --check
+
 #: Set up the Grafana server on this machine: settings, data source, dashboards and alert of this folder (needs sudo)
 configure-grafana:
 	./grafana/configure.sh
@@ -100,13 +106,17 @@ files_to_deploy = build/crawler_linux_arm5 Makefile grafana $(wildcard .telegram
 # Everything uses a single connection, as every additional login can fail.
 # The files are unpacked to the folder .deploy first, so that an interrupted copy does not break the installation.
 # The folder grafana comes after the database, as the dashboards need its latest version. It is replaced to also remove deleted dashboards.
+# With REQUIRE_FULL_SETUP (used by GitHub Actions) it fails before it changes the installation instead of skipping the cron jobs or Grafana.
+# pipefail (needs bash) also fails the deployment if a file to copy is missing
+deploy: SHELL = bash
 #: Build for the raspberry and copy the executable, Grafana files (dashboards and configuration) and Makefile to the host (the DB and tokens are not copied, except for .telegram_token), then update its database, cron jobs and Grafana
 deploy: build-raspberry
-	tar -czf - $(files_to_deploy) | ssh $(ssh_options) $(HOST_USER)@$(HOST_IP) 'set -e; \
+	set -o pipefail; tar -czf - $(files_to_deploy) | ssh $(ssh_options) $(HOST_USER)@$(HOST_IP) 'set -e; \
 		mkdir -p $(HOST_DIR)/build $(HOST_DIR)/.deploy; \
 		cd $(HOST_DIR); \
-		rm -rf .deploy/grafana; \
+		rm -rf .deploy/grafana .deploy/.telegram_token; \
 		tar -xzf - -C .deploy; \
+		$(if $(REQUIRE_FULL_SETUP),make --no-print-directory -f .deploy/Makefile check-setup;) \
 		mv -f .deploy/build/crawler_linux_arm5 build/crawler; \
 		mv -f .deploy/Makefile .; \
 		if [ -e .deploy/.telegram_token ]; then mv -f .deploy/.telegram_token .; fi; \
