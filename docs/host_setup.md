@@ -17,11 +17,11 @@ The commands and their configuration are described in the [README](../README.md)
 
 1. Run `make deploy`.
    It builds the executable for the Raspberry Pi Zero and copies it (renamed without the `_linux_arm5` suffix,
-   as the cron jobs expect), the `dashboards/`, `grafana/` and the `Makefile` to `~/$(HOST_DIR)` on the device.
+   as the cron jobs expect), `grafana/` (with the dashboards) and the `Makefile` to `~/$(HOST_DIR)` on the device.
    Afterwards it creates or updates the database on the device with `./build/crawler migrate`.
    The installed files are only replaced after all of them have arrived, so if the connection is lost, just run it again.
    Without `make`, do the same manually: run `make build`, copy `build/crawler_linux_arm5` to
-   `build/crawler` on the device, and copy `dashboards/`, `grafana/` and the `Makefile` next to it.
+   `build/crawler` on the device, and copy `grafana/` and the `Makefile` next to it.
 2. Copy the token files (`.grafana_token`, `.github_token`, `.dropbox_token`) next to the `build/` folder on the device.
    They are not part of the repository, see [Tokens](../README.md#tokens) for how to create them.
 3. If the data of an existing installation should be kept, copy its `plugin.db` into the folder, replacing the
@@ -48,7 +48,7 @@ The cron jobs of the folder are replaced by the ones in the `Makefile`, so chang
 
 ## Dashboards
 
-`dashboards/` contains the Grafana dashboards for the collected data:
+`grafana/dashboards/` contains the Grafana dashboards for the collected data:
 
 - `weekly_dashboard.json`: a short summary for the phone: last run of the crawler, latest plugin versions, and the downloads by
   plugin version and installs by Grafana version of the past 7 days.
@@ -72,10 +72,10 @@ There are two ways to set them up:
 
 - It replaces an existing data source `PluginDB` and dashboards that were imported by hand, including changes made in
   Grafana. The UID of the data source changes to `PluginDB`, so own dashboards and alerts have to use the new one.
-- Afterwards every `make deploy` updates all of it. Changes to `grafana/` need `sudo` without a password, otherwise the
+- Afterwards every `make deploy` updates all of it. Except for the dashboards, this needs `sudo` without a password, otherwise the
   deployment only prints a reminder.
 - The dashboards cannot be saved in Grafana anymore. To change one, edit a copy in Grafana and put its exported JSON (not
-  the variant for sharing externally) into `dashboards/`, with the `uid` and `title` of the original.
+  the variant for sharing externally) into `grafana/dashboards/`, with the `uid` and `title` of the original.
 
 ## Alert for failed runs
 

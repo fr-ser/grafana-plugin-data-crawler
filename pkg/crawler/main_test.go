@@ -66,8 +66,8 @@ func TestCommandsAreUsed(t *testing.T) {
 		return string(content)
 	}
 	makefile := read("Makefile")
-	monitoring := read("dashboards/crawler_dashboard.json")
-	weekly := read("dashboards/weekly_dashboard.json")
+	monitoring := read("grafana/dashboards/crawler_dashboard.json")
+	weekly := read("grafana/dashboards/weekly_dashboard.json")
 
 	jobs := 0
 	for _, command := range commands {

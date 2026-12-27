@@ -6,4 +6,4 @@ providers:
     updateIntervalSeconds: 60
     options:
       # make configure-grafana replaces CRAWLER_DIR
-      path: "CRAWLER_DIR/dashboards"
+      path: "CRAWLER_DIR/grafana/dashboards"

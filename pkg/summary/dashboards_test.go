@@ -35,7 +35,7 @@ func TestDashboardQueries(t *testing.T) {
 		"${log_command:singlequote}", "'load_grafana_downloads'", "${log_level:singlequote}", "'info'",
 	)
 
-	files, _ := filepath.Glob("../../dashboards/*.json")
+	files, _ := filepath.Glob("../../grafana/dashboards/*.json")
 	if len(files) == 0 {
 		t.Fatal("Expected to find dashboards")
 	}
@@ -77,7 +77,7 @@ func TestOverTimeBars(t *testing.T) {
 	insert(t, db, days+"INSERT INTO grafana_daily SELECT day, '1.12.0', 1, 1, 1 FROM days", lastDay)
 	insert(t, db, days+"INSERT INTO grafana_installs SELECT day, '13-4', 1 FROM days", lastDay)
 
-	content, err := os.ReadFile("../../dashboards/over_time_dashboard.json")
+	content, err := os.ReadFile("../../grafana/dashboards/over_time_dashboard.json")
 	if err != nil {
 		t.Fatalf("Received error: %s", err)
 	}

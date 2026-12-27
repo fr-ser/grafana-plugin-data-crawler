@@ -95,28 +95,26 @@ ssh:
 
 # stop after about 30 seconds without an answer from the host instead of waiting for minutes
 ssh_options = -o ConnectTimeout=30 -o ServerAliveInterval=10 -o ServerAliveCountMax=3
-files_to_deploy = build/crawler_linux_arm5 Makefile dashboards grafana $(wildcard .telegram_token)
+files_to_deploy = build/crawler_linux_arm5 Makefile grafana $(wildcard .telegram_token)
 
 # Everything uses a single connection, as every additional login can fail.
 # The files are unpacked to the folder .deploy first, so that an interrupted copy does not break the installation.
-# The dashboards come after the database, as they need its latest version. The folder is replaced to also remove deleted dashboards.
-#: Build for the raspberry and copy the executable, dashboards, Grafana configuration and Makefile to the host (the DB and tokens are not copied, except for .telegram_token), then update its database, cron jobs and Grafana
+# The folder grafana comes after the database, as the dashboards need its latest version. It is replaced to also remove deleted dashboards.
+#: Build for the raspberry and copy the executable, Grafana files (dashboards and configuration) and Makefile to the host (the DB and tokens are not copied, except for .telegram_token), then update its database, cron jobs and Grafana
 deploy: build-raspberry
 	tar -czf - $(files_to_deploy) | ssh $(ssh_options) $(HOST_USER)@$(HOST_IP) 'set -e; \
 		mkdir -p $(HOST_DIR)/build $(HOST_DIR)/.deploy; \
 		cd $(HOST_DIR); \
-		rm -rf .deploy/dashboards .deploy/grafana; \
+		rm -rf .deploy/grafana; \
 		tar -xzf - -C .deploy; \
 		mv -f .deploy/build/crawler_linux_arm5 build/crawler; \
 		mv -f .deploy/Makefile .; \
-		rm -rf grafana; \
-		mv .deploy/grafana .; \
 		if [ -e .deploy/.telegram_token ]; then mv -f .deploy/.telegram_token .; fi; \
 		echo "copied all files"; \
 		./build/crawler migrate; \
 		make --no-print-directory update-cron; \
-		rm -rf dashboards; \
-		mv .deploy/dashboards .; \
+		rm -rf grafana; \
+		mv .deploy/grafana .; \
 		echo "updated the dashboards"; \
 		./grafana/configure.sh --if-changed'
 
