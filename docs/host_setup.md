@@ -7,7 +7,7 @@ The commands and their configuration are described in the [README](../README.md)
 
 ### Prerequisites on the target device
 
-- `make` and `cron` installed (on Raspberry Pi OS: `sudo apt install make`).
+- `cron` installed.
 - SSH access.
   The `make ssh` and `deploy*` targets need the environment variables `HOST_IP`, `HOST_USER` and `HOST_DIR`
   (the target folder relative to the home folder), e.g. set in a `.envrc` (direnv) or on the command line.
@@ -17,24 +17,24 @@ The commands and their configuration are described in the [README](../README.md)
 
 1. Run `make deploy`.
    It builds the executable for the Raspberry Pi Zero and copies it (renamed without the `_linux_arm5` suffix,
-   as the cron jobs expect), `grafana/` (with the dashboards) and the `Makefile` to `~/$(HOST_DIR)` on the device.
+   as the cron jobs expect), `cron/` and `grafana/` (with the dashboards) to `~/$(HOST_DIR)` on the device.
    Afterwards it creates or updates the database on the device with `./build/crawler migrate`.
    The installed files are only replaced after all of them have arrived, so if the connection is lost, just run it again.
    Without `make`, do the same manually: run `make build`, copy `build/crawler_linux_arm5` to
-   `build/crawler` on the device, and copy `grafana/` and the `Makefile` next to it.
+   `build/crawler` on the device, and copy `cron/` and `grafana/` next to the `build/` folder.
 2. Copy the token files (`.grafana_token`, `.github_token`, `.dropbox_token`) next to the `build/` folder on the device.
    They are not part of the repository, see [Tokens](../README.md#tokens) for how to create them.
 3. If the data of an existing installation should be kept, copy its `plugin.db` into the folder, replacing the
    empty one. The next step updates it to the latest version.
-4. Run `make deploy-install` (or `make install-configure` in the folder on the device).
-   This adds these cron jobs (`make configure-cron`) and creates or updates the database:
+4. Run `make deploy-install` (or `./cron/configure.sh` and `./build/crawler migrate` in the folder on the device).
+   This adds these cron jobs and creates or updates the database:
    - 03:00 to 03:15: the `load` commands, one after the other
    - 04:00: `backup`
 
    The commands run in that folder, so the database, logs and token files are all found at their defaults.
 5. Verify: run `./build/crawler load grafana downloads` once by hand, then check `crontab -l` and the log files
    (or the crawler dashboard, see [Dashboards](#dashboards)).
-   Running `make configure-cron` twice does not duplicate the entries.
+   Running `./cron/configure.sh` twice does not duplicate the entries.
    When moving to a new device, remove the cron jobs from the old one (`crontab -e`) so that only one device writes
    the backup and data.
 
@@ -44,7 +44,7 @@ Run `make deploy` again. It also updates the database, the cron jobs, the dashbo
 were imported by hand (see [Dashboards](#dashboards)). Grafana only restarts if its configuration changed
 or it is not running.
 
-The cron jobs of the folder are replaced by the ones in the `Makefile`, so change their times there and not with `crontab -e`.
+The cron jobs of the folder are replaced by the ones in `cron/configure.sh`, so change their times there and not with `crontab -e`.
 
 ## Dashboards
 
@@ -62,12 +62,12 @@ They are tested with Grafana 12.4. Days are in UTC, and the downloads found by a
 They need a data source of the [SQLite plugin](https://grafana.com/grafana/plugins/frser-sqlite-datasource/) named **`PluginDB`**.
 There are two ways to set them up:
 
-- **Grafana runs on the same device as the crawler**: run `make configure-grafana` once in `~/$(HOST_DIR)` on the device,
+- **Grafana runs on the same device as the crawler**: run `./grafana/configure.sh` once in `~/$(HOST_DIR)` on the device,
   after the first `make deploy`. The `grafana` user needs [access to the folder](#access-to-the-database).
 - **Grafana runs somewhere else**: add the data source by hand and point it to the database. Then import the JSON files
   (Dashboards > New > Import), also after every change.
 
-`make configure-grafana` adds the data source, the dashboards, the [alert](#alert-for-failed-runs) and the
+`./grafana/configure.sh` adds the data source, the dashboards, the [alert](#alert-for-failed-runs) and the
 [settings](#settings) to Grafana. It needs `sudo` and restarts Grafana.
 
 - It replaces an existing data source `PluginDB` and dashboards that were imported by hand, including changes made in
@@ -113,7 +113,7 @@ The workflow `.github/workflows/deploy.yml` runs `make deploy` for the `main` br
 hand: Actions > Deploy > Run workflow. It does not run the tests, so check that they passed on `main`.
 
 It updates an existing installation, so do the [first deployment](#deployment) by hand. This includes the cron
-jobs and `make configure-grafana`, and `sudo` must not need a password. If any of this is missing, the workflow fails before it
+jobs and `./grafana/configure.sh`, and `sudo` must not need a password. If any of this is missing, the workflow fails before it
 changes the installation.
 
 1. SSH on the device has to be reachable from the internet.
@@ -146,7 +146,7 @@ sudo systemctl enable grafana-server
 
 ### Settings
 
-`make configure-grafana` applies the settings in `grafana/grafana-server.conf`, which mostly reduce the memory usage. They take
+`./grafana/configure.sh` applies the settings in `grafana/grafana-server.conf`, which mostly reduce the memory usage. They take
 precedence over `/etc/grafana/grafana.ini`. Other settings, e.g. the domain, still belong there.
 
 ### Access to the database

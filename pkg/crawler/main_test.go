@@ -65,7 +65,7 @@ func TestCommandsAreUsed(t *testing.T) {
 		}
 		return string(content)
 	}
-	makefile := read("Makefile")
+	cronJobs := read("cron/configure.sh")
 	monitoring := read("grafana/dashboards/crawler_dashboard.json")
 	weekly := read("grafana/dashboards/weekly_dashboard.json")
 
@@ -78,14 +78,14 @@ func TestCommandsAreUsed(t *testing.T) {
 			continue // only runs with a deployment
 		}
 		jobs++
-		if !strings.Contains(makefile, `&& ./build/crawler `+command.arguments+`"`) {
+		if !strings.Contains(cronJobs, "* * * ${prefix}crawler "+command.arguments+"\n") {
 			t.Errorf("Expected a cron job for '%s'", command.arguments)
 		}
 		if !strings.Contains(weekly, "'"+command.name+"'") {
 			t.Errorf("Expected '%s' in the weekly dashboard", command.name)
 		}
 	}
-	if found := len(regexp.MustCompile(`&& \./build/crawler `).FindAllString(makefile, -1)); found != jobs {
+	if found := len(regexp.MustCompile(`\* \* \* \$\{prefix\}`).FindAllString(cronJobs, -1)); found != jobs {
 		t.Errorf("Expected %d cron jobs. Got: %d", jobs, found)
 	}
 }

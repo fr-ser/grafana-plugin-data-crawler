@@ -48,7 +48,7 @@ is_listening() {
 
 if [ "${1:-}" = --check ]; then
 	if [ ! -e "$provisioning/dashboards/plugin-data-crawler.yaml" ]; then
-		echo "Grafana is not set up: run make configure-grafana on this machine" >&2
+		echo "Grafana is not set up: run ./grafana/configure.sh on this machine" >&2
 		exit 1
 	fi
 	if ! sudo -n true; then
@@ -60,12 +60,12 @@ fi
 
 if [ "${1:-}" = --if-changed ]; then
 	if [ ! -e "$provisioning/dashboards/plugin-data-crawler.yaml" ]; then
-		echo "skipped the Grafana configuration, as make configure-grafana never ran on this machine"
+		echo "skipped the Grafana configuration, as ./grafana/configure.sh never ran on this machine"
 		exit 0
 	fi
 	# nobody can enter a password in a deployment
 	if ! sudo -n true; then
-		echo "sudo needs a password: run make configure-grafana on this machine if files in grafana/ other than the dashboards changed"
+		echo "sudo needs a password: run ./grafana/configure.sh on this machine if files in grafana/ other than the dashboards changed"
 		exit 0
 	fi
 	if is_up_to_date; then
