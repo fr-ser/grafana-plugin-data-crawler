@@ -14,10 +14,19 @@ GOVULNCHECK_VERSION = v1.11.0
 install-dependencies:
 	go mod download
 
+# the released binary, as golangci-lint advises against building it from source (which is also slow)
+# the version is part of the path, so that a new version is downloaded after changing it
+golangci_lint = bin/golangci-lint-$(GOLANGCI_LINT_VERSION)/golangci-lint
+$(golangci_lint):
+	@echo "Downloading golangci-lint $(GOLANGCI_LINT_VERSION)"
+	@mkdir -p $(@D)
+	@curl -sSfL -o $(@D).tar.gz https://github.com/golangci/golangci-lint/releases/download/$(GOLANGCI_LINT_VERSION)/golangci-lint-$(GOLANGCI_LINT_VERSION:v%=%)-$$(go env GOOS)-$$(go env GOARCH).tar.gz
+	@tar -xzf $(@D).tar.gz -C $(@D) --strip-components=1
+
 #: Run the linting tests
-test-lint:
+test-lint: $(golangci_lint)
 	@echo "Linting Checks:"
-	@go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@$(GOLANGCI_LINT_VERSION) run ./... && echo "Linting passed!\n"
+	@$(golangci_lint) run ./... && echo "Linting passed!\n"
 
 #: Run the unit tests
 test-unit:

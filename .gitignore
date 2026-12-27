@@ -13,5 +13,8 @@ plugin.db.backup-v*
 .env
 .envrc
 
+# development tools downloaded by the Makefile
+/bin/
+
 # deployment artifacts
 build
