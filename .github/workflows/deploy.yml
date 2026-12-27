@@ -10,7 +10,6 @@ permissions:
 jobs:
 
   deploy:
-    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     # contains the secrets, docs/host_setup.md describes the setup
@@ -21,6 +20,13 @@ jobs:
       cancel-in-progress: false
 
     steps:
+      # not a condition of the job, as the run would then be skipped instead of failing
+      - name: Check that this is the main branch
+        if: github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Only the main branch can be deployed"
+          exit 1
+
       - name: Check out repository code
         uses: actions/checkout@v5
 
@@ -62,3 +68,5 @@ jobs:
           HOST_IP: ${{ secrets.HOST_IP }}
           HOST_USER: ${{ secrets.HOST_USER }}
           HOST_DIR: ${{ secrets.HOST_DIR }}
+          # fail instead of printing a message that nobody reads if something cannot be updated
+          REQUIRE_FULL_SETUP: "true"

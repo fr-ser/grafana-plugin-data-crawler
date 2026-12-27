@@ -1,12 +1,15 @@
 #!/bin/sh
 # Sets up the Grafana server on this machine: settings, data source, dashboards and alert. It needs sudo and restarts Grafana.
 # With --if-changed (used by the deployment) it only updates an existing setup, and only if that is necessary.
+# With --check it changes nothing and fails if --if-changed would skip an update.
 set -eu
 cd "$(dirname "$0")/.."
 
 provisioning=${GRAFANA_PROVISIONING:-/etc/grafana/provisioning}
 service_settings=${GRAFANA_SERVICE_SETTINGS:-/etc/systemd/system/grafana-server.service.d}
 files="datasources/plugin-data-crawler.yaml dashboards/plugin-data-crawler.yaml alerting/plugin-data-crawler.json"
+# exists until Grafana started with the installed files, so that the next deployment repeats an update that failed
+pending=build/grafana_update_pending
 
 # Grafana does not start without a token and a chat, so these values are used until there are real ones
 token=not-configured
@@ -30,6 +33,7 @@ render() {
 }
 
 is_up_to_date() {
+	[ ! -e "$pending" ] || return 1
 	for file in $files; do
 		render "$file" | sudo -n cmp -s - "$provisioning/$file" || return 1
 	done
@@ -41,6 +45,18 @@ is_up_to_date() {
 is_listening() {
 	sudo -n ss -ltnp | grep -q '"grafana"'
 }
+
+if [ "${1:-}" = --check ]; then
+	if [ ! -e "$provisioning/dashboards/plugin-data-crawler.yaml" ]; then
+		echo "Grafana is not set up: run make configure-grafana on this machine" >&2
+		exit 1
+	fi
+	if ! sudo -n true; then
+		echo "the Grafana configuration cannot be updated, as sudo needs a password" >&2
+		exit 1
+	fi
+	exit 0
+fi
 
 if [ "${1:-}" = --if-changed ]; then
 	if [ ! -e "$provisioning/dashboards/plugin-data-crawler.yaml" ]; then
@@ -58,6 +74,8 @@ if [ "${1:-}" = --if-changed ]; then
 	fi
 fi
 
+mkdir -p build
+touch "$pending"
 for file in $files; do
 	# only readable for Grafana, as one of them contains the token
 	render "$file" | sudo install -m 640 -g grafana /dev/stdin "$provisioning/$file"
@@ -77,4 +95,5 @@ until is_listening; do
 	sleep 2
 	seconds=$((seconds + 2))
 done
+rm -f "$pending"
 echo "updated the Grafana configuration"
