@@ -24,25 +24,7 @@
   },
   "links": [],
   "templating": {
-    "list": [
-      {
-        "name": "datasource",
-        "label": "Data source",
-        "type": "datasource",
-        "query": "frser-sqlite-datasource",
-        "regex": "",
-        "current": {
-          "selected": true,
-          "text": "PluginDB",
-          "value": "PluginDB"
-        },
-        "hide": 2,
-        "includeAll": false,
-        "multi": false,
-        "options": [],
-        "refresh": 1
-      }
-    ]
+    "list": []
   },
   "panels": [
     {
@@ -58,14 +40,14 @@
       "description": "Downloads and installs come from grafana.com, releases and traffic from GitHub. Overdue: the last run was successful but more than 26 hours ago. The commands run once a day.",
       "datasource": {
         "type": "frser-sqlite-datasource",
-        "uid": "${datasource}"
+        "uid": "PluginDB"
       },
       "targets": [
         {
           "refId": "A",
           "datasource": {
             "type": "frser-sqlite-datasource",
-            "uid": "${datasource}"
+            "uid": "PluginDB"
           },
           "queryType": "table",
           "queryText": "WITH commands (position, command, label) AS (\n    VALUES (1, 'load_grafana_downloads', 'Downloads'), (2, 'load_grafana_installs', 'Installs')\n    , (3, 'load_github_releases', 'Releases'), (4, 'load_github_traffic', 'Traffic'), (5, 'backup_database', 'Backup')\n)\nSELECT label AS \"Job\"\n, CASE WHEN r.id IS NULL THEN 'never'\n    WHEN status = 'running' AND timestamp < strftime('%s', 'now') - 3600 THEN 'aborted'\n    WHEN status = 'success' AND timestamp < strftime('%s', 'now') - 93600 THEN 'overdue'\n    ELSE status END AS \"Result\"\n, timestamp * 1000 AS \"Started\"\n, duration_ms AS \"Duration\"\nFROM commands c LEFT JOIN crawler_runs r ON r.id = (SELECT max(id) FROM crawler_runs WHERE command = c.command)\nORDER BY position",
@@ -219,14 +201,14 @@
       "description": "The newest version on grafana.com and the newest release on GitHub at the last run.",
       "datasource": {
         "type": "frser-sqlite-datasource",
-        "uid": "${datasource}"
+        "uid": "PluginDB"
       },
       "targets": [
         {
           "refId": "A",
           "datasource": {
             "type": "frser-sqlite-datasource",
-            "uid": "${datasource}"
+            "uid": "PluginDB"
           },
           "queryType": "table",
           "queryText": "WITH versions AS (\n    SELECT 'grafana' AS source, version FROM grafana_daily WHERE day = (SELECT max(day) FROM grafana_daily)\n    UNION\n    SELECT 'github', ltrim(tag, 'v') FROM github_releases_daily WHERE day = (SELECT max(day) FROM github_releases_daily)\n)\n, version_order AS (\n    -- numeric sort key, so that 3.10.0 is newer than 3.9.0\n    SELECT source, version, CASE WHEN json_valid(arr) THEN\n        coalesce(json_extract(arr, '$[0]'), 0) * 1000000\n        + coalesce(json_extract(arr, '$[1]'), 0) * 1000\n        + coalesce(json_extract(arr, '$[2]'), 0)\n    ELSE 0 END AS sort_key\n    FROM (SELECT source, version, '[' || replace(version, '.', ',') || ']' AS arr FROM versions)\n)\nSELECT (SELECT version FROM version_order WHERE source = 'grafana' ORDER BY sort_key DESC LIMIT 1) AS \"Grafana\"\n, (SELECT version FROM version_order WHERE source = 'github' ORDER BY sort_key DESC LIMIT 1) AS \"GitHub\"",
@@ -274,14 +256,14 @@
       "description": "grafana.com downloads in the past 7 days: the 5 most downloaded versions and the sum of all others.",
       "datasource": {
         "type": "frser-sqlite-datasource",
-        "uid": "${datasource}"
+        "uid": "PluginDB"
       },
       "targets": [
         {
           "refId": "A",
           "datasource": {
             "type": "frser-sqlite-datasource",
-            "uid": "${datasource}"
+            "uid": "PluginDB"
           },
           "queryType": "table",
           "queryText": "WITH ranked AS (\n    SELECT version, sum(downloads) AS downloads\n    , ROW_NUMBER() OVER (ORDER BY sum(downloads) DESC, version DESC) AS position\n    FROM grafana_daily WHERE day >= $__from / 1000 AND day <= $__to / 1000 GROUP BY version\n)\nSELECT CASE WHEN position <= 5 THEN version ELSE 'Other' END AS version, sum(downloads) AS downloads\nFROM ranked WHERE downloads > 0\nGROUP BY 1 ORDER BY min(position)",
@@ -342,7 +324,14 @@
         },
         "xTickLabelRotation": 0,
         "xTickLabelSpacing": 0
-      }
+      },
+      "links": [
+        {
+          "title": "Plugin Overview",
+          "url": "/d/plugin-overview",
+          "targetBlank": false
+        }
+      ]
     },
     {
       "id": 4,
@@ -357,14 +346,14 @@
       "description": "Share of the active installs of the plugin in the past 7 days by major version of Grafana.",
       "datasource": {
         "type": "frser-sqlite-datasource",
-        "uid": "${datasource}"
+        "uid": "PluginDB"
       },
       "targets": [
         {
           "refId": "A",
           "datasource": {
             "type": "frser-sqlite-datasource",
-            "uid": "${datasource}"
+            "uid": "PluginDB"
           },
           "queryType": "table",
           "queryText": "SELECT CASE WHEN major < 8 THEN 'below 8' ELSE CAST(major AS TEXT) END AS version\n, sum(installs) * 100.0 / sum(sum(installs)) OVER () AS share\nFROM (SELECT day, installs, max(CAST(grafana_version AS INTEGER), 7) AS major FROM grafana_installs)\nWHERE day >= $__from / 1000 AND day <= $__to / 1000\nGROUP BY major ORDER BY major DESC",
@@ -437,7 +426,14 @@
         },
         "xTickLabelRotation": 0,
         "xTickLabelSpacing": 0
-      }
+      },
+      "links": [
+        {
+          "title": "Plugin Overview",
+          "url": "/d/plugin-overview",
+          "targetBlank": false
+        }
+      ]
     }
   ]
 }

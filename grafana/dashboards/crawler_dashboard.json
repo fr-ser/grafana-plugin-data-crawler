@@ -24,23 +24,6 @@
   "templating": {
     "list": [
       {
-        "name": "datasource",
-        "label": "Data source",
-        "type": "datasource",
-        "query": "frser-sqlite-datasource",
-        "regex": "",
-        "current": {
-          "selected": true,
-          "text": "PluginDB",
-          "value": "PluginDB"
-        },
-        "hide": 0,
-        "includeAll": false,
-        "multi": false,
-        "options": [],
-        "refresh": 1
-      },
-      {
         "name": "log_command",
         "label": "Log: command",
         "type": "custom",
@@ -163,14 +146,14 @@
       "description": "The commands run once a day. Orange: at least one missed or failed run, red: at least two.",
       "datasource": {
         "type": "frser-sqlite-datasource",
-        "uid": "${datasource}"
+        "uid": "PluginDB"
       },
       "targets": [
         {
           "refId": "A",
           "datasource": {
             "type": "frser-sqlite-datasource",
-            "uid": "${datasource}"
+            "uid": "PluginDB"
           },
           "queryType": "table",
           "queryText": "SELECT\n    strftime('%s', 'now') - max(CASE WHEN command = 'load_grafana_downloads' THEN timestamp END) AS load_grafana_downloads\n    , strftime('%s', 'now') - max(CASE WHEN command = 'load_grafana_installs' THEN timestamp END) AS load_grafana_installs\n    , strftime('%s', 'now') - max(CASE WHEN command = 'load_github_releases' THEN timestamp END) AS load_github_releases\n    , strftime('%s', 'now') - max(CASE WHEN command = 'load_github_traffic' THEN timestamp END) AS load_github_traffic\n    , strftime('%s', 'now') - max(CASE WHEN command = 'backup_database' THEN timestamp END) AS backup_database\nFROM crawler_runs WHERE status = 'success'",
@@ -234,14 +217,14 @@
       "description": "All runs in the selected time range, including the ones that were started by hand.",
       "datasource": {
         "type": "frser-sqlite-datasource",
-        "uid": "${datasource}"
+        "uid": "PluginDB"
       },
       "targets": [
         {
           "refId": "A",
           "datasource": {
             "type": "frser-sqlite-datasource",
-            "uid": "${datasource}"
+            "uid": "PluginDB"
           },
           "queryType": "table",
           "queryText": "SELECT count(*) AS runs FROM crawler_runs WHERE timestamp >= $__from / 1000 AND timestamp <= $__to / 1000",
@@ -287,14 +270,14 @@
       "description": "Runs that failed or were aborted, i.e. did not finish within an hour.",
       "datasource": {
         "type": "frser-sqlite-datasource",
-        "uid": "${datasource}"
+        "uid": "PluginDB"
       },
       "targets": [
         {
           "refId": "A",
           "datasource": {
             "type": "frser-sqlite-datasource",
-            "uid": "${datasource}"
+            "uid": "PluginDB"
           },
           "queryType": "table",
           "queryText": "SELECT count(*) AS problems FROM crawler_runs\nWHERE timestamp >= $__from / 1000 AND timestamp <= $__to / 1000\nAND CASE WHEN status = 'running' AND timestamp < strftime('%s', 'now') - 3600 THEN 'aborted' ELSE status END IN ('failed', 'aborted')",
@@ -352,14 +335,14 @@
       "description": "The result of the last run of each day (UTC). A gap means that the command did not run.",
       "datasource": {
         "type": "frser-sqlite-datasource",
-        "uid": "${datasource}"
+        "uid": "PluginDB"
       },
       "targets": [
         {
           "refId": "A",
           "datasource": {
             "type": "frser-sqlite-datasource",
-            "uid": "${datasource}"
+            "uid": "PluginDB"
           },
           "queryType": "table",
           "queryText": "WITH last_runs AS (\n    SELECT timestamp / 86400 * 86400 AS day, command, max(id) AS id\n    FROM crawler_runs WHERE timestamp >= $__from / 1000 AND timestamp <= $__to / 1000\n    GROUP BY 1, 2\n)\nSELECT day\n    , max(CASE WHEN r.command = 'load_grafana_downloads' THEN CASE WHEN status = 'running' AND timestamp < strftime('%s', 'now') - 3600 THEN 'aborted' ELSE status END END) AS load_grafana_downloads\n    , max(CASE WHEN r.command = 'load_grafana_installs' THEN CASE WHEN status = 'running' AND timestamp < strftime('%s', 'now') - 3600 THEN 'aborted' ELSE status END END) AS load_grafana_installs\n    , max(CASE WHEN r.command = 'load_github_releases' THEN CASE WHEN status = 'running' AND timestamp < strftime('%s', 'now') - 3600 THEN 'aborted' ELSE status END END) AS load_github_releases\n    , max(CASE WHEN r.command = 'load_github_traffic' THEN CASE WHEN status = 'running' AND timestamp < strftime('%s', 'now') - 3600 THEN 'aborted' ELSE status END END) AS load_github_traffic\n    , max(CASE WHEN r.command = 'backup_database' THEN CASE WHEN status = 'running' AND timestamp < strftime('%s', 'now') - 3600 THEN 'aborted' ELSE status END END) AS backup_database\nFROM last_runs JOIN crawler_runs r USING (id)\nGROUP BY day ORDER BY day",
@@ -445,14 +428,14 @@
       "description": "How long the successful runs took.",
       "datasource": {
         "type": "frser-sqlite-datasource",
-        "uid": "${datasource}"
+        "uid": "PluginDB"
       },
       "targets": [
         {
           "refId": "A",
           "datasource": {
             "type": "frser-sqlite-datasource",
-            "uid": "${datasource}"
+            "uid": "PluginDB"
           },
           "queryType": "time series",
           "queryText": "SELECT timestamp, command, duration_ms\nFROM crawler_runs WHERE timestamp >= $__from / 1000 AND timestamp <= $__to / 1000\nAND status = 'success' AND command IN ('load_grafana_downloads', 'load_grafana_installs', 'load_github_releases', 'load_github_traffic', 'backup_database')\nORDER BY timestamp",
@@ -583,14 +566,14 @@
       "description": "The last 100 runs of the selected time range, including the database updates of a deployment (migrate_database).",
       "datasource": {
         "type": "frser-sqlite-datasource",
-        "uid": "${datasource}"
+        "uid": "PluginDB"
       },
       "targets": [
         {
           "refId": "A",
           "datasource": {
             "type": "frser-sqlite-datasource",
-            "uid": "${datasource}"
+            "uid": "PluginDB"
           },
           "queryType": "table",
           "queryText": "SELECT CASE WHEN status = 'running' AND timestamp < strftime('%s', 'now') - 3600 THEN 'aborted' ELSE status END AS \"Result\"\n, command AS \"Command\", timestamp AS \"Started\", duration_ms AS \"Duration\"\n, (SELECT count(*) FROM crawler_logs WHERE run_id = r.id AND level = 'warn') AS \"Warnings\"\n, error AS \"Error\"\nFROM crawler_runs r WHERE timestamp >= $__from / 1000 AND timestamp <= $__to / 1000\nORDER BY id DESC LIMIT 100",
@@ -744,14 +727,14 @@
       "description": "The latest 1000 log lines of the selected time range. The filters at the top only apply to this panel.",
       "datasource": {
         "type": "frser-sqlite-datasource",
-        "uid": "${datasource}"
+        "uid": "PluginDB"
       },
       "targets": [
         {
           "refId": "A",
           "datasource": {
             "type": "frser-sqlite-datasource",
-            "uid": "${datasource}"
+            "uid": "PluginDB"
           },
           "queryType": "table",
           "queryText": "SELECT strftime('%Y-%m-%dT%H:%M:%fZ', l.timestamp_ms / 1000.0, 'unixepoch') AS time\n, r.command || ': ' || l.message AS message, l.level\nFROM crawler_logs l JOIN crawler_runs r ON r.id = l.run_id\nWHERE r.timestamp >= $__from / 1000 AND r.timestamp <= $__to / 1000\nAND r.command IN (${log_command:singlequote}) AND l.level IN (${log_level:singlequote})\nORDER BY l.run_id DESC, l.line DESC LIMIT 1000",

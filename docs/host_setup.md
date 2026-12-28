@@ -40,9 +40,8 @@ The commands and their configuration are described in the [README](../README.md)
 
 ### Updates
 
-Run `make deploy` again. It also updates the database, the cron jobs, the dashboards and the Grafana configuration, unless the dashboards
-were imported by hand (see [Dashboards](#dashboards)). Grafana only restarts if its configuration changed
-or it is not running.
+Run `make deploy` again. It also updates the database, the cron jobs, and the [dashboards and the Grafana configuration](#dashboards).
+Grafana only restarts if its configuration changed or it is not running.
 
 The cron jobs of the folder are replaced by the ones in `cron/configure.sh`, so change their times there and not with `crontab -e`.
 
@@ -59,22 +58,13 @@ The cron jobs of the folder are replaced by the ones in `cron/configure.sh`, so 
 
 They are tested with Grafana 12.4. Days are in UTC, and the downloads found by a nightly crawl count for the day before.
 
-They need a data source of the [SQLite plugin](https://grafana.com/grafana/plugins/frser-sqlite-datasource/) named **`PluginDB`**.
-There are two ways to set them up:
+To set them up, run `./grafana/configure.sh` once in `~/$(HOST_DIR)` on the device, after the first `make deploy`. It adds
+the data source `PluginDB`, the dashboards, the [alert](#alert-for-failed-runs) and the [settings](#settings) to Grafana. It
+needs `sudo` and restarts Grafana. The `grafana` user needs [access to the folder](#access-to-the-database).
 
-- **Grafana runs on the same device as the crawler**: run `./grafana/configure.sh` once in `~/$(HOST_DIR)` on the device,
-  after the first `make deploy`. The `grafana` user needs [access to the folder](#access-to-the-database).
-- **Grafana runs somewhere else**: add the data source by hand and point it to the database. Then import the JSON files
-  (Dashboards > New > Import), also after every change.
-
-`./grafana/configure.sh` adds the data source, the dashboards, the [alert](#alert-for-failed-runs) and the
-[settings](#settings) to Grafana. It needs `sudo` and restarts Grafana.
-
-- It replaces an existing data source `PluginDB` and dashboards that were imported by hand, including changes made in
-  Grafana. The UID of the data source changes to `PluginDB`, so own dashboards and alerts have to use the new one.
 - Afterwards every `make deploy` updates all of it. Except for the dashboards, this needs `sudo` without a password, otherwise the
   deployment only prints a reminder.
-- The dashboards cannot be saved in Grafana anymore. To change one, edit a copy in Grafana and put its exported JSON (not
+- The dashboards cannot be saved in Grafana. To change one, edit a copy in Grafana and put its exported JSON (not
   the variant for sharing externally) into `grafana/dashboards/`, with the `uid` and `title` of the original.
 
 ## Alert for failed runs

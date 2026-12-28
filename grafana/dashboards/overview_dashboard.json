@@ -24,25 +24,7 @@
   },
   "links": [],
   "templating": {
-    "list": [
-      {
-        "name": "datasource",
-        "label": "Data source",
-        "type": "datasource",
-        "query": "frser-sqlite-datasource",
-        "regex": "",
-        "current": {
-          "selected": true,
-          "text": "PluginDB",
-          "value": "PluginDB"
-        },
-        "hide": 0,
-        "includeAll": false,
-        "multi": false,
-        "options": [],
-        "refresh": 1
-      }
-    ]
+    "list": []
   },
   "panels": [
     {
@@ -58,14 +40,14 @@
       "description": "All plugin downloads reported by grafana.com, over all versions, as of the latest crawl.",
       "datasource": {
         "type": "frser-sqlite-datasource",
-        "uid": "${datasource}"
+        "uid": "PluginDB"
       },
       "targets": [
         {
           "refId": "A",
           "datasource": {
             "type": "frser-sqlite-datasource",
-            "uid": "${datasource}"
+            "uid": "PluginDB"
           },
           "queryType": "table",
           "queryText": "SELECT sum(total) AS downloads FROM grafana_daily WHERE day = (SELECT max(day) FROM grafana_daily)",
@@ -112,14 +94,14 @@
       "description": "New grafana.com downloads in the past 30 days.",
       "datasource": {
         "type": "frser-sqlite-datasource",
-        "uid": "${datasource}"
+        "uid": "PluginDB"
       },
       "targets": [
         {
           "refId": "A",
           "datasource": {
             "type": "frser-sqlite-datasource",
-            "uid": "${datasource}"
+            "uid": "PluginDB"
           },
           "queryType": "table",
           "queryText": "SELECT sum(downloads) AS downloads FROM grafana_daily WHERE day >= $__from / 1000 AND day <= $__to / 1000",
@@ -166,14 +148,14 @@
       "description": "Downloads of each version of the plugin on grafana.com, in the past 30 days and in total.",
       "datasource": {
         "type": "frser-sqlite-datasource",
-        "uid": "${datasource}"
+        "uid": "PluginDB"
       },
       "targets": [
         {
           "refId": "A",
           "datasource": {
             "type": "frser-sqlite-datasource",
-            "uid": "${datasource}"
+            "uid": "PluginDB"
           },
           "queryType": "table",
           "queryText": "WITH version_order AS (\n    -- numeric sort key, so that 3.10.0 is newer than 3.9.0\n    SELECT version, CASE WHEN json_valid(arr) THEN\n        coalesce(json_extract(arr, '$[0]'), 0) * 1000000\n        + coalesce(json_extract(arr, '$[1]'), 0) * 1000\n        + coalesce(json_extract(arr, '$[2]'), 0)\n    ELSE 0 END AS sort_key\n    FROM (SELECT DISTINCT version, '[' || replace(version, '.', ',') || ']' AS arr FROM grafana_daily)\n)\nSELECT version AS \"Release\"\n, sum(CASE WHEN day >= $__from / 1000 AND day <= $__to / 1000 THEN downloads END) AS \"Last 30 days\"\n, max(total) AS \"Total\"\nFROM grafana_daily JOIN version_order USING (version)\nGROUP BY version ORDER BY sort_key DESC",
@@ -223,14 +205,14 @@
       "description": "Downloads of the zip files of each GitHub release, in the past 30 days and in total.",
       "datasource": {
         "type": "frser-sqlite-datasource",
-        "uid": "${datasource}"
+        "uid": "PluginDB"
       },
       "targets": [
         {
           "refId": "A",
           "datasource": {
             "type": "frser-sqlite-datasource",
-            "uid": "${datasource}"
+            "uid": "PluginDB"
           },
           "queryType": "table",
           "queryText": "WITH tag_order AS (\n    -- numeric sort key, so that 3.10.0 is newer than 3.9.0\n    SELECT tag, CASE WHEN json_valid(arr) THEN\n        coalesce(json_extract(arr, '$[0]'), 0) * 1000000\n        + coalesce(json_extract(arr, '$[1]'), 0) * 1000\n        + coalesce(json_extract(arr, '$[2]'), 0)\n    ELSE 0 END AS sort_key\n    FROM (SELECT DISTINCT tag, '[' || replace(ltrim(tag, 'v'), '.', ',') || ']' AS arr FROM github_releases_daily)\n)\n, assets AS (\n    SELECT tag, max(total) AS total\n    , sum(CASE WHEN day >= $__from / 1000 AND day <= $__to / 1000 THEN downloads END) AS in_range\n    FROM github_releases_daily GROUP BY tag, asset_name\n)\nSELECT tag AS \"Release\", sum(in_range) AS \"Last 30 days\", sum(total) AS \"Total\"\nFROM assets JOIN tag_order USING (tag)\nGROUP BY tag ORDER BY sort_key DESC",
@@ -280,14 +262,14 @@
       "description": "Share of the installs on the latest day.",
       "datasource": {
         "type": "frser-sqlite-datasource",
-        "uid": "${datasource}"
+        "uid": "PluginDB"
       },
       "targets": [
         {
           "refId": "A",
           "datasource": {
             "type": "frser-sqlite-datasource",
-            "uid": "${datasource}"
+            "uid": "PluginDB"
           },
           "queryType": "table",
           "queryText": "SELECT CASE WHEN grafana_version LIKE 'below%' THEN replace(grafana_version, '-', ' ') ELSE replace(grafana_version, '-', '.') END AS version\n, installs * 100.0 / sum(installs) OVER () AS share\nFROM grafana_installs WHERE day = (SELECT max(day) FROM grafana_installs)\nORDER BY CAST(grafana_version AS INTEGER) DESC, grafana_version DESC",

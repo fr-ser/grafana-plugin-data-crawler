@@ -1,7 +1,7 @@
 apiVersion: 1
 
-# The alert needs a fixed UID. Grafana does not start if a data source with this name exists with another UID, e.g. because
-# it was added by hand. Therefore it is deleted and created again at every start.
+# The dashboards and the alert need a fixed UID. Grafana does not start if the UID of an existing data source changes.
+# Therefore the data source is deleted and created again at every start.
 deleteDatasources:
   - name: PluginDB
     orgId: 1
