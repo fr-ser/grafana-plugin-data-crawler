@@ -324,7 +324,14 @@
         },
         "xTickLabelRotation": 0,
         "xTickLabelSpacing": 0
-      }
+      },
+      "links": [
+        {
+          "title": "Plugin Overview",
+          "url": "/d/plugin-overview",
+          "targetBlank": false
+        }
+      ]
     },
     {
       "id": 4,
@@ -419,7 +426,14 @@
         },
         "xTickLabelRotation": 0,
         "xTickLabelSpacing": 0
-      }
+      },
+      "links": [
+        {
+          "title": "Plugin Overview",
+          "url": "/d/plugin-overview",
+          "targetBlank": false
+        }
+      ]
     }
   ]
 }
