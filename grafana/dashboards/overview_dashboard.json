@@ -79,7 +79,14 @@
           "fields": "",
           "values": false
         }
-      }
+      },
+      "links": [
+        {
+          "title": "Plugin over Time",
+          "url": "/d/plugin-over-time",
+          "targetBlank": false
+        }
+      ]
     },
     {
       "id": 2,
@@ -133,7 +140,14 @@
           "fields": "",
           "values": false
         }
-      }
+      },
+      "links": [
+        {
+          "title": "Plugin over Time",
+          "url": "/d/plugin-over-time",
+          "targetBlank": false
+        }
+      ]
     },
     {
       "id": 11,
@@ -190,7 +204,14 @@
       "options": {
         "showHeader": true,
         "cellHeight": "sm"
-      }
+      },
+      "links": [
+        {
+          "title": "Plugin over Time",
+          "url": "/d/plugin-over-time",
+          "targetBlank": false
+        }
+      ]
     },
     {
       "id": 22,
@@ -337,7 +358,14 @@
         },
         "xTickLabelRotation": 0,
         "xTickLabelSpacing": 0
-      }
+      },
+      "links": [
+        {
+          "title": "Plugin over Time",
+          "url": "/d/plugin-over-time",
+          "targetBlank": false
+        }
+      ]
     }
   ]
 }
