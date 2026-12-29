@@ -1,7 +1,7 @@
 {
   "title": "Plugin over Time",
   "uid": "plugin-over-time",
-  "description": "Downloads, installs and versions of the frser-sqlite-datasource plugin over time",
+  "description": "Downloads, installs, versions and GitHub page views of the frser-sqlite-datasource plugin over time",
   "tags": [
     "sqlite-plugin"
   ],
@@ -427,6 +427,71 @@
           "mode": "multi",
           "sort": "desc"
         }
+      }
+    },
+    {
+      "id": 6,
+      "title": "GitHub Page Views",
+      "type": "barchart",
+      "gridPos": {
+        "x": 0,
+        "y": 27,
+        "w": 24,
+        "h": 9
+      },
+      "description": "Page views of the GitHub repository. The last bar is usually incomplete. One bar per week, month, quarter or year, depending on the time range.",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "PluginDB"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "PluginDB"
+          },
+          "queryType": "table",
+          "queryText": "WITH bar AS (\n    -- longer time ranges get longer bars, so that there are never more than about 20\n    SELECT CASE WHEN days <= 100 THEN 'week' WHEN days <= 560 THEN 'month' WHEN days <= 1700 THEN 'quarter' ELSE 'year' END AS size\n    FROM (SELECT ($__to - $__from) / 86400000 AS days)\n)\n, days AS (\n    SELECT day, size, CAST(CASE size\n        WHEN 'week' THEN day - (day / 86400 + 3) % 7 * 86400 -- Monday\n        WHEN 'month' THEN strftime('%s', day, 'unixepoch', 'start of month')\n        WHEN 'quarter' THEN strftime('%s', day, 'unixepoch', 'start of month', '-' || ((strftime('%m', day, 'unixepoch') - 1) % 3) || ' months')\n        ELSE strftime('%s', day, 'unixepoch', 'start of year')\n    END AS INTEGER) AS start\n    FROM (SELECT timestamp AS day FROM github_traffic_views WHERE timestamp >= $__from / 1000 AND timestamp <= $__to / 1000) CROSS JOIN bar\n)\n, periods AS (\n    -- without the first bar if the time range does not contain all of it\n    SELECT day, start, CASE size\n        WHEN 'week' THEN strftime('%m-%d', start, 'unixepoch')\n        WHEN 'month' THEN strftime('%Y-%m', start, 'unixepoch')\n        WHEN 'quarter' THEN strftime('%Y', start, 'unixepoch') || ' Q' || ((strftime('%m', start, 'unixepoch') + 2) / 3)\n        ELSE strftime('%Y', start, 'unixepoch')\n    END AS period\n    FROM days WHERE start >= $__from / 1000\n)\nSELECT period, sum(count) AS views\nFROM github_traffic_views JOIN periods ON day = timestamp\nGROUP BY start ORDER BY start",
+          "rawQueryText": "WITH bar AS (\n    -- longer time ranges get longer bars, so that there are never more than about 20\n    SELECT CASE WHEN days <= 100 THEN 'week' WHEN days <= 560 THEN 'month' WHEN days <= 1700 THEN 'quarter' ELSE 'year' END AS size\n    FROM (SELECT ($__to - $__from) / 86400000 AS days)\n)\n, days AS (\n    SELECT day, size, CAST(CASE size\n        WHEN 'week' THEN day - (day / 86400 + 3) % 7 * 86400 -- Monday\n        WHEN 'month' THEN strftime('%s', day, 'unixepoch', 'start of month')\n        WHEN 'quarter' THEN strftime('%s', day, 'unixepoch', 'start of month', '-' || ((strftime('%m', day, 'unixepoch') - 1) % 3) || ' months')\n        ELSE strftime('%s', day, 'unixepoch', 'start of year')\n    END AS INTEGER) AS start\n    FROM (SELECT timestamp AS day FROM github_traffic_views WHERE timestamp >= $__from / 1000 AND timestamp <= $__to / 1000) CROSS JOIN bar\n)\n, periods AS (\n    -- without the first bar if the time range does not contain all of it\n    SELECT day, start, CASE size\n        WHEN 'week' THEN strftime('%m-%d', start, 'unixepoch')\n        WHEN 'month' THEN strftime('%Y-%m', start, 'unixepoch')\n        WHEN 'quarter' THEN strftime('%Y', start, 'unixepoch') || ' Q' || ((strftime('%m', start, 'unixepoch') + 2) / 3)\n        ELSE strftime('%Y', start, 'unixepoch')\n    END AS period\n    FROM days WHERE start >= $__from / 1000\n)\nSELECT period, sum(count) AS views\nFROM github_traffic_views JOIN periods ON day = timestamp\nGROUP BY start ORDER BY start",
+          "timeColumns": []
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "decimals": 0,
+          "min": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#3987e5"
+          },
+          "custom": {
+            "fillOpacity": 85,
+            "lineWidth": 0,
+            "axisGridShow": true
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "vertical",
+        "showValue": "never",
+        "barWidth": 0.8,
+        "barRadius": 0.1,
+        "stacking": "none",
+        "legend": {
+          "showLegend": false,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        },
+        "xTickLabelRotation": 0,
+        "xTickLabelSpacing": 60
       }
     }
   ]

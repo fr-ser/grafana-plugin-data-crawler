@@ -80,6 +80,7 @@ func TestOverTimeBars(t *testing.T) {
 	days := "WITH RECURSIVE days(day) AS (SELECT 0 UNION ALL SELECT day + 86400 FROM days LIMIT ?) "
 	insert(t, db, days+"INSERT INTO grafana_daily SELECT day, '1.12.0', 1, 1, 1 FROM days", lastDay)
 	insert(t, db, days+"INSERT INTO grafana_installs_daily SELECT day, '13-4', 1 FROM days", lastDay)
+	insert(t, db, days+"INSERT INTO github_traffic_views SELECT day, 2, 1 FROM days", lastDay)
 
 	content, err := os.ReadFile("../../grafana/dashboards/over_time_dashboard.json")
 	if err != nil {
