@@ -38,8 +38,9 @@ The data comes from the API behind the
 `load grafana comparison` stores the public active installs of this plugin, ClickHouse and MQTT (`comparedPlugins` in
 `pkg/grafana/comparison.go`). grafana.com has no public history of them, so a missed day cannot be loaded later.
 
-- The public number is the sum of all counts of the current day (UTC) so far, e.g. twice the real installs in the evening. It is
-  divided by the number of counts, which is the same for all plugins and calculated with `grafana_installs_daily`.
+- The public number (`original_installs`) is the sum of all counts of the current day (UTC) so far, e.g. twice the real installs in
+  the evening. `installs` is this number divided by the number of counts, which is the same for all plugins and calculated with
+  `grafana_installs_daily`.
 - The command fails if the number of counts is unclear, e.g. if `grafana_installs_daily` is months old.
 
 ## Migrations

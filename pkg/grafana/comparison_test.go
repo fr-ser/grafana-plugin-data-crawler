@@ -46,7 +46,7 @@ func insertDailyInstalls(t *testing.T, db *sql.DB, days ...int64) {
 }
 
 func readComparison(t *testing.T, db *sql.DB) []string {
-	rows, err := db.Query("SELECT date(day, 'unixepoch') || ' ' || plugin || ' ' || installs FROM plugin_installs ORDER BY day, installs")
+	rows, err := db.Query("SELECT date(day, 'unixepoch') || ' ' || plugin || ' ' || original_installs || ' ' || installs FROM plugin_installs ORDER BY day, installs")
 	if err != nil {
 		t.Fatalf("Received error: %s", err)
 	}
@@ -70,18 +70,17 @@ func readComparison(t *testing.T, db *sql.DB) []string {
 func TestUpdateComparison(t *testing.T) {
 	db, databaseLocation := testutils.CreateDatabase(t)
 	insertDailyInstalls(t, db, 1000, 800, 998, 1002, 1000, 1000, 1000, 30000, 30000)
-	expected := []string{
-		"2026-12-25 grafana-mqtt-datasource 700",
-		"2026-12-25 frser-sqlite-datasource 1020",
-		"2026-12-25 grafana-clickhouse-datasource 5000",
-	}
-
 	for i, installs := range [][]string{
 		{"1020", "5000", "700"},
 		{"2040", "10000", "1400"},
 		{"3060", "15000", "2100"}, // replaces the previous numbers of the day
 	} {
 		serveComparison(t, installs[0], installs[1], installs[2])
+		expected := []string{
+			fmt.Sprintf("2026-12-25 grafana-mqtt-datasource %s 700", installs[2]),
+			fmt.Sprintf("2026-12-25 frser-sqlite-datasource %s 1020", installs[0]),
+			fmt.Sprintf("2026-12-25 grafana-clickhouse-datasource %s 5000", installs[1]),
+		}
 
 		counts, err := UpdateComparison(databaseLocation, installsNow)
 

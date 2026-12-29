@@ -34,7 +34,7 @@ type pluginStruct struct {
 //
 // The public number is the sum of all counts of the current day (UTC) so far, so it depends on the time of the day.
 // The number of counts is the same for all plugins and known from the SQLite plugin, as its installs of the past days
-// are in the database. The numbers are divided by it, so the stored ones are the installs of a single count.
+// are in the database. The original numbers are stored together with the installs of a single count.
 func UpdateComparison(databaseLocation string, now time.Time) (counts int64, err error) {
 	db, err := database.Open(databaseLocation)
 	if err != nil {
@@ -63,10 +63,7 @@ func UpdateComparison(databaseLocation string, now time.Time) (counts int64, err
 		)
 	}
 
-	for plugin := range installs {
-		installs[plugin] = int64(math.Round(float64(installs[plugin]) / roundedCounts))
-	}
-	if err = saveComparison(db, now, installs); err != nil {
+	if err = saveComparison(db, now, installs, roundedCounts); err != nil {
 		return 0, err
 	}
 	return int64(roundedCounts), nil
@@ -123,7 +120,7 @@ func getSingleCount(db *sql.DB) (installs float64, err error) {
 	return float64(days[len(days)/2]), nil
 }
 
-func saveComparison(db *sql.DB, now time.Time, installs map[string]int64) (err error) {
+func saveComparison(db *sql.DB, now time.Time, installs map[string]int64, counts float64) (err error) {
 	// all plugins or none, as they are only useful together
 	tx, err := db.Begin()
 	if err != nil {
@@ -132,11 +129,12 @@ func saveComparison(db *sql.DB, now time.Time, installs map[string]int64) (err e
 	defer func() { err = errors.Join(err, database.Rollback(tx)) }() // does nothing after the commit
 
 	day := now.UTC().Truncate(24 * time.Hour).Unix()
-	for plugin, count := range installs {
+	for plugin, original := range installs {
 		_, err = tx.Exec(
-			`INSERT INTO plugin_installs (day, plugin, installs) VALUES (?, ?, ?)
-			ON CONFLICT (day, plugin) DO UPDATE SET installs = excluded.installs`,
-			day, plugin, count,
+			`INSERT INTO plugin_installs (day, plugin, original_installs, installs) VALUES (?, ?, ?, ?)
+			ON CONFLICT (day, plugin) DO UPDATE
+			SET original_installs = excluded.original_installs, installs = excluded.installs`,
+			day, plugin, original, int64(math.Round(float64(original)/counts)),
 		)
 		if err != nil {
 			return fmt.Errorf("error storing the comparison: %w", err)

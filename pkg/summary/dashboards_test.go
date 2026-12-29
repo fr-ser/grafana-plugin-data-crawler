@@ -19,7 +19,7 @@ func TestDashboardQueries(t *testing.T) {
 		timestamp := (i + 1) * day
 		insert(t, db, "INSERT INTO grafana VALUES (?, '1.0.0', ?)", timestamp, i*10)
 		insert(t, db, "INSERT INTO grafana_installs_daily VALUES (?, '13-4', ?)", timestamp, i*10)
-		insert(t, db, "INSERT INTO plugin_installs VALUES (?, 'frser-sqlite-datasource', ?)", timestamp, i*10)
+		insert(t, db, "INSERT INTO plugin_installs VALUES (?, 'frser-sqlite-datasource', ?, ?)", timestamp, i*30, i*10)
 		insert(t, db, "INSERT INTO github_releases VALUES (?, 'v1.0.0', 'plugin.zip', ?)", timestamp, i*10)
 		insert(t, db, "INSERT INTO github_traffic_views VALUES (?, 2, 1)", timestamp)
 		insert(t, db, "INSERT INTO crawler_runs VALUES (?, 'load_grafana_downloads', ?, 1000, 'success', NULL)", i+1, timestamp)
