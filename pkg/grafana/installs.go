@@ -39,7 +39,7 @@ type installsStruct struct {
 // and stores them. It returns the number of stored rows.
 //
 // grafana.com counts the active installs several times a day (mostly three times) and adds up the results.
-// The numbers of a day are therefore a multiple of the real installs, but the shares of the versions are correct.
+// The numbers of a day are therefore a multiple of the real installs. The summary corrects this, see pkg/summary/installs.go.
 // The current day (UTC) is incomplete and skipped.
 func UpdateInstalls(token string, databaseLocation string, now time.Time) (count int, err error) {
 	db, err := database.Open(databaseLocation)

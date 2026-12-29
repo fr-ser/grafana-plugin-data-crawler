@@ -28,8 +28,9 @@ The commands and their configuration are described in the [README](../README.md)
    empty one. The next step updates it to the latest version.
 4. Run `make deploy-install` (or `./cron/configure.sh` and `./build/crawler migrate` in the folder on the device).
    This adds these cron jobs and creates or updates the database:
-   - 03:00 to 03:15: the `load` commands, one after the other
+   - 03:00 to 03:15: the other `load` commands, one after the other
    - 04:00: `backup`
+   - 12:00: `load grafana comparison`, as grafana.com may not have numbers of the day at night
 
    The commands run in that folder, so the database, logs and token files are all found at their defaults.
 5. Verify: run `./build/crawler load grafana downloads` once by hand, then check `crontab -l` and the log files
@@ -52,7 +53,7 @@ The cron jobs of the folder are replaced by the ones in `cron/configure.sh`, so 
 - `weekly_dashboard.json`: a short summary for the phone: last run of the crawler, latest plugin versions, and the downloads by
   plugin version and installs by Grafana version of the past 7 days.
 - `overview_dashboard.json`: totals, downloads by release on grafana.com and GitHub, and installs by Grafana version.
-- `over_time_dashboard.json`: downloads, growth of the active installs, and the shares of the plugin and Grafana versions
+- `over_time_dashboard.json`: downloads, active installs (also compared with other plugins), and the shares of the plugin and Grafana versions
   over time. The bars are weeks, months, quarters or years, depending on the time range.
 - `crawler_dashboard.json`: results, durations, errors and log lines of the crawler commands.
 

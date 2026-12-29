@@ -47,8 +47,22 @@ func loadGrafanaInstalls(config AppConfig, logger *zap.SugaredLogger) error {
 	}
 	logger.Infof("stored %d rows of the installs by Grafana version", count)
 
-	// after everything is stored, as the data itself is still fine
-	return grafana.CheckInstallsFactor(config.DatabaseLocation, time.Now())
+	if err = summary.RefreshInstalls(config.DatabaseLocation); err != nil {
+		return err
+	}
+	logger.Info("updated the daily summary")
+
+	// after everything is stored, as the other days are still fine
+	return summary.CheckInstalls(config.DatabaseLocation)
+}
+
+func loadGrafanaComparison(config AppConfig, logger *zap.SugaredLogger) error {
+	counts, err := grafana.UpdateComparison(config.DatabaseLocation, time.Now())
+	if err != nil {
+		return err
+	}
+	logger.Infof("stored the active installs of the compared plugins (counted %d times today)", counts)
+	return nil
 }
 
 func loadGithubReleases(config AppConfig, logger *zap.SugaredLogger) error {
@@ -117,6 +131,9 @@ func backupDatabase(config AppConfig, logger *zap.SugaredLogger) error {
 // refreshSummaries fills new summary tables right after the migration instead of after the next crawl
 func refreshSummaries(config AppConfig, logger *zap.SugaredLogger) error {
 	if err := summary.RefreshGrafana(config.DatabaseLocation); err != nil {
+		return err
+	}
+	if err := summary.RefreshInstalls(config.DatabaseLocation); err != nil {
 		return err
 	}
 	if err := summary.RefreshGithubReleases(config.DatabaseLocation); err != nil {
