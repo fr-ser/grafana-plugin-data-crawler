@@ -95,10 +95,10 @@ func getActiveInstalls(plugin string) (installs int64, err error) {
 }
 
 // getSingleCount returns how many installs of the SQLite plugin grafana.com found in a single count of the past days.
-// It is the median, as there are days with an unusual number of counts.
+// It is the median, as single days can be far off.
 func getSingleCount(db *sql.DB) (installs float64, err error) {
 	rows, err := db.Query(
-		"SELECT sum(installs) FROM grafana_installs GROUP BY day ORDER BY day DESC LIMIT ?", singleCountDays,
+		"SELECT sum(installs) FROM grafana_installs_daily GROUP BY day ORDER BY day DESC LIMIT ?", singleCountDays,
 	)
 	if err != nil {
 		return 0, fmt.Errorf("error reading the installs: %w", err)
@@ -120,7 +120,7 @@ func getSingleCount(db *sql.DB) (installs float64, err error) {
 		return 0, errors.New("there are no installs by Grafana version yet: run load grafana installs first")
 	}
 	slices.Sort(days)
-	return float64(days[len(days)/2]) / installsFactor, nil
+	return float64(days[len(days)/2]), nil
 }
 
 func saveComparison(db *sql.DB, now time.Time, installs map[string]int64) (err error) {

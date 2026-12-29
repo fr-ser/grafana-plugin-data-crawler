@@ -36,7 +36,7 @@ func insertDailyInstalls(t *testing.T, db *sql.DB, days ...int64) {
 	for i, installs := range days {
 		// half of them for each of two versions
 		_, err := db.Exec(
-			"INSERT INTO grafana_installs VALUES (strftime('%s', ?1), '13-4', ?2 / 2), (strftime('%s', ?1), '12', ?2 / 2)",
+			"INSERT INTO grafana_installs_daily VALUES (strftime('%s', ?1), '13-4', ?2 / 2), (strftime('%s', ?1), '12', ?2 / 2)",
 			installsNow.AddDate(0, 0, -i-1).Format("2006-01-02"), installs,
 		)
 		if err != nil {
@@ -69,7 +69,7 @@ func readComparison(t *testing.T, db *sql.DB) []string {
 // TestUpdateComparison checks that the stored numbers do not depend on how often the installs were counted already
 func TestUpdateComparison(t *testing.T) {
 	db, databaseLocation := testutils.CreateDatabase(t)
-	insertDailyInstalls(t, db, 3000, 6000, 2994, 3006, 1500, 3000, 3000, 90000, 90000)
+	insertDailyInstalls(t, db, 1000, 800, 998, 1002, 1000, 1000, 1000, 30000, 30000)
 	expected := []string{
 		"2026-12-25 grafana-mqtt-datasource 700",
 		"2026-12-25 frser-sqlite-datasource 1020",
@@ -104,11 +104,11 @@ func TestUpdateComparisonErrors(t *testing.T) {
 		expected                 string
 	}{
 		"no known installs":  {nil, "1000", "5000", "700", "load grafana installs"},
-		"unknown plugin":     {[]int64{3000}, "1000", "5000", "", "status code for the plugin grafana-mqtt-datasource: 404"},
-		"unpublished number": {[]int64{3000}, "1000", "null", "700", "no active installs for the plugin grafana-clickhouse-datasource"},
-		"no JSON":            {[]int64{3000}, "1000", "<html>", "700", "parsing the plugin grafana-clickhouse-datasource"},
-		"incomplete count":   {[]int64{3000}, "1500", "5000", "700", "1500, which is 1.50 times the 1000 installs"},
-		"less than a count":  {[]int64{3000}, "100", "5000", "700", "0.10 times"},
+		"unknown plugin":     {[]int64{1000}, "1000", "5000", "", "status code for the plugin grafana-mqtt-datasource: 404"},
+		"unpublished number": {[]int64{1000}, "1000", "null", "700", "no active installs for the plugin grafana-clickhouse-datasource"},
+		"no JSON":            {[]int64{1000}, "1000", "<html>", "700", "parsing the plugin grafana-clickhouse-datasource"},
+		"incomplete count":   {[]int64{1000}, "1500", "5000", "700", "1500, which is 1.50 times the 1000 installs"},
+		"less than a count":  {[]int64{1000}, "100", "5000", "700", "0.10 times"},
 	}
 	for name, test := range tests {
 		t.Run(name, func(t *testing.T) {

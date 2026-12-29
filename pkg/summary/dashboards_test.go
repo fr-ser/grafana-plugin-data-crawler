@@ -18,7 +18,7 @@ func TestDashboardQueries(t *testing.T) {
 	for i := range 10 {
 		timestamp := (i + 1) * day
 		insert(t, db, "INSERT INTO grafana VALUES (?, '1.0.0', ?)", timestamp, i*10)
-		insert(t, db, "INSERT INTO grafana_installs VALUES (?, '13-4', ?)", timestamp, i*10)
+		insert(t, db, "INSERT INTO grafana_installs_daily VALUES (?, '13-4', ?)", timestamp, i*10)
 		insert(t, db, "INSERT INTO plugin_installs VALUES (?, 'frser-sqlite-datasource', ?)", timestamp, i*10)
 		insert(t, db, "INSERT INTO github_releases VALUES (?, 'v1.0.0', 'plugin.zip', ?)", timestamp, i*10)
 		insert(t, db, "INSERT INTO github_traffic_views VALUES (?, 2, 1)", timestamp)
@@ -79,7 +79,7 @@ func TestOverTimeBars(t *testing.T) {
 	const lastDay = 4000
 	days := "WITH RECURSIVE days(day) AS (SELECT 0 UNION ALL SELECT day + 86400 FROM days LIMIT ?) "
 	insert(t, db, days+"INSERT INTO grafana_daily SELECT day, '1.12.0', 1, 1, 1 FROM days", lastDay)
-	insert(t, db, days+"INSERT INTO grafana_installs SELECT day, '13-4', 1 FROM days", lastDay)
+	insert(t, db, days+"INSERT INTO grafana_installs_daily SELECT day, '13-4', 1 FROM days", lastDay)
 
 	content, err := os.ReadFile("../../grafana/dashboards/over_time_dashboard.json")
 	if err != nil {

@@ -1,4 +1,4 @@
-// Package summary precalculates the daily downloads, so that the dashboards do not have to do it in every panel
+// Package summary precalculates the daily downloads and installs, so that the dashboards do not have to do it in every panel
 package summary
 
 import (

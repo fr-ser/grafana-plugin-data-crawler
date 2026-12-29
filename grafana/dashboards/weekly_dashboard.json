@@ -356,8 +356,8 @@
             "uid": "PluginDB"
           },
           "queryType": "table",
-          "queryText": "SELECT CASE WHEN major < 8 THEN 'below 8' ELSE CAST(major AS TEXT) END AS version\n, sum(installs) * 100.0 / sum(sum(installs)) OVER () AS share\nFROM (SELECT day, installs, max(CAST(grafana_version AS INTEGER), 7) AS major FROM grafana_installs)\nWHERE day >= $__from / 1000 AND day <= $__to / 1000\nGROUP BY major ORDER BY major DESC",
-          "rawQueryText": "SELECT CASE WHEN major < 8 THEN 'below 8' ELSE CAST(major AS TEXT) END AS version\n, sum(installs) * 100.0 / sum(sum(installs)) OVER () AS share\nFROM (SELECT day, installs, max(CAST(grafana_version AS INTEGER), 7) AS major FROM grafana_installs)\nWHERE day >= $__from / 1000 AND day <= $__to / 1000\nGROUP BY major ORDER BY major DESC",
+          "queryText": "SELECT CASE WHEN major < 8 THEN 'below 8' ELSE CAST(major AS TEXT) END AS version\n, sum(installs) * 100.0 / sum(sum(installs)) OVER () AS share\nFROM (SELECT day, installs, max(CAST(grafana_version AS INTEGER), 7) AS major FROM grafana_installs_daily)\nWHERE day >= $__from / 1000 AND day <= $__to / 1000\nGROUP BY major ORDER BY major DESC",
+          "rawQueryText": "SELECT CASE WHEN major < 8 THEN 'below 8' ELSE CAST(major AS TEXT) END AS version\n, sum(installs) * 100.0 / sum(sum(installs)) OVER () AS share\nFROM (SELECT day, installs, max(CAST(grafana_version AS INTEGER), 7) AS major FROM grafana_installs_daily)\nWHERE day >= $__from / 1000 AND day <= $__to / 1000\nGROUP BY major ORDER BY major DESC",
           "timeColumns": []
         }
       ],

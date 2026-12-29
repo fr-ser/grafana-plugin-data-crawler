@@ -293,8 +293,8 @@
             "uid": "PluginDB"
           },
           "queryType": "table",
-          "queryText": "SELECT CASE WHEN grafana_version LIKE 'below%' THEN replace(grafana_version, '-', ' ') ELSE replace(grafana_version, '-', '.') END AS version\n, installs * 100.0 / sum(installs) OVER () AS share\nFROM grafana_installs WHERE day = (SELECT max(day) FROM grafana_installs)\nORDER BY CAST(grafana_version AS INTEGER) DESC, grafana_version DESC",
-          "rawQueryText": "SELECT CASE WHEN grafana_version LIKE 'below%' THEN replace(grafana_version, '-', ' ') ELSE replace(grafana_version, '-', '.') END AS version\n, installs * 100.0 / sum(installs) OVER () AS share\nFROM grafana_installs WHERE day = (SELECT max(day) FROM grafana_installs)\nORDER BY CAST(grafana_version AS INTEGER) DESC, grafana_version DESC",
+          "queryText": "SELECT CASE WHEN grafana_version LIKE 'below%' THEN replace(grafana_version, '-', ' ') ELSE replace(grafana_version, '-', '.') END AS version\n, installs * 100.0 / sum(installs) OVER () AS share\nFROM grafana_installs_daily WHERE day = (SELECT max(day) FROM grafana_installs_daily)\nORDER BY CAST(grafana_version AS INTEGER) DESC, grafana_version DESC",
+          "rawQueryText": "SELECT CASE WHEN grafana_version LIKE 'below%' THEN replace(grafana_version, '-', ' ') ELSE replace(grafana_version, '-', '.') END AS version\n, installs * 100.0 / sum(installs) OVER () AS share\nFROM grafana_installs_daily WHERE day = (SELECT max(day) FROM grafana_installs_daily)\nORDER BY CAST(grafana_version AS INTEGER) DESC, grafana_version DESC",
           "timeColumns": []
         }
       ],
