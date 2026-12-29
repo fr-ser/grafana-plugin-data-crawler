@@ -319,6 +319,115 @@
           }
         }
       ]
+    },
+    {
+      "id": 5,
+      "title": "Growth Compared with Other Plugins",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 18,
+        "w": 24,
+        "h": 9
+      },
+      "description": "Active installs of the plugin and two other data sources compared with the first day of the time range, which is 100%. Average of the past 7 days, so there is no data in the first week after the first run.",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "PluginDB"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "PluginDB"
+          },
+          "queryType": "time series",
+          "queryText": "WITH smoothed AS (\n    -- the past 7 days, as fewer installs are active on weekends\n    SELECT day, plugin, avg(installs) OVER (\n        PARTITION BY plugin ORDER BY day RANGE BETWEEN 6 * 86400 PRECEDING AND CURRENT ROW\n    ) AS installs FROM plugin_installs\n)\n, growth AS (\n    SELECT day, plugin, 100.0 * installs / first_value(installs) OVER (PARTITION BY plugin ORDER BY day) AS growth\n    FROM smoothed WHERE day >= $__from / 1000 AND day <= $__to / 1000\n    -- without the first days, as their average would depend on the weekday\n    AND day >= (SELECT min(day) FROM plugin_installs) + 6 * 86400\n)\nSELECT day\n    , max(CASE WHEN plugin = 'frser-sqlite-datasource' THEN growth END) AS \"SQLite\"\n    , max(CASE WHEN plugin = 'grafana-clickhouse-datasource' THEN growth END) AS \"ClickHouse\"\n    , max(CASE WHEN plugin = 'grafana-mqtt-datasource' THEN growth END) AS \"MQTT\"\nFROM growth GROUP BY day ORDER BY day",
+          "rawQueryText": "WITH smoothed AS (\n    -- the past 7 days, as fewer installs are active on weekends\n    SELECT day, plugin, avg(installs) OVER (\n        PARTITION BY plugin ORDER BY day RANGE BETWEEN 6 * 86400 PRECEDING AND CURRENT ROW\n    ) AS installs FROM plugin_installs\n)\n, growth AS (\n    SELECT day, plugin, 100.0 * installs / first_value(installs) OVER (PARTITION BY plugin ORDER BY day) AS growth\n    FROM smoothed WHERE day >= $__from / 1000 AND day <= $__to / 1000\n    -- without the first days, as their average would depend on the weekday\n    AND day >= (SELECT min(day) FROM plugin_installs) + 6 * 86400\n)\nSELECT day\n    , max(CASE WHEN plugin = 'frser-sqlite-datasource' THEN growth END) AS \"SQLite\"\n    , max(CASE WHEN plugin = 'grafana-clickhouse-datasource' THEN growth END) AS \"ClickHouse\"\n    , max(CASE WHEN plugin = 'grafana-mqtt-datasource' THEN growth END) AS \"MQTT\"\nFROM growth GROUP BY day ORDER BY day",
+          "timeColumns": [
+            "day"
+          ]
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 1,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "auto",
+            "pointSize": 8,
+            "spanNulls": true
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "SQLite"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#3987e5"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "ClickHouse"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#d95926"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "MQTT"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#199e70"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
     }
   ]
 }

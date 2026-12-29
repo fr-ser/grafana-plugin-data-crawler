@@ -40,11 +40,11 @@ audit:
 test: test-lint test-unit
 
 # log more details when running the commands by hand, can be changed with e.g. LOG_LEVEL=info make run-load-github
-load_targets = run-load-grafana-downloads run-load-grafana-installs run-load-github-releases run-load-github-traffic
+load_targets = run-load-grafana-downloads run-load-grafana-installs run-load-grafana-comparison run-load-github-releases run-load-github-traffic
 $(load_targets) migrate-db: export LOG_LEVEL ?= debug
 
 #: Load all data sets from Grafana (or only one of them, e.g. make run-load-grafana-installs)
-run-load-grafana: run-load-grafana-downloads run-load-grafana-installs
+run-load-grafana: run-load-grafana-downloads run-load-grafana-installs run-load-grafana-comparison
 
 #: Load all data sets from GitHub (or only one of them, e.g. make run-load-github-traffic)
 run-load-github: run-load-github-releases run-load-github-traffic

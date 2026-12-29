@@ -18,6 +18,7 @@ does not affect the others:
 | ------------------------ | -------------------------------------------------------------------------------------------------- | ---------------- | ------------------------ |
 | `load grafana downloads` | Loads the total downloads per plugin version from grafana.com                                      |                  | `load_grafana_downloads` |
 | `load grafana installs`  | Loads the [installs by Grafana version](docs/database.md#installs-by-grafana-version) from grafana.com | `.grafana_token` | `load_grafana_installs`  |
+| `load grafana comparison` | Loads the [active installs](docs/database.md#comparison-with-other-plugins) of this and two other plugins from grafana.com |  | `load_grafana_comparison` |
 | `load github releases`   | Loads the download counts of all release assets on GitHub                                          |                  | `load_github_releases`   |
 | `load github traffic`    | Loads the page views of the GitHub repository in the past 14 days                                  | `.github_token`  | `load_github_traffic`    |
 | `backup`                 | Checks the database for consistency and uploads it to Dropbox, replacing the previous backup       | `.dropbox_token` | `backup_database`        |

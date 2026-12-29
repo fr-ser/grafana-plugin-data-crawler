@@ -39,6 +39,7 @@ type command struct {
 var commands = []command{
 	{"load grafana downloads", "load_grafana_downloads", "downloads per plugin version (public)", true, loadGrafanaDownloads},
 	{"load grafana installs", "load_grafana_installs", "installs per Grafana version (needs a token)", true, loadGrafanaInstalls},
+	{"load grafana comparison", "load_grafana_comparison", "active installs compared with other plugins (public)", true, loadGrafanaComparison},
 	{"load github releases", "load_github_releases", "downloads per release (public)", true, loadGithubReleases},
 	{"load github traffic", "load_github_traffic", "page views of the repository (needs a token)", true, loadGithubTraffic},
 	{"backup", "backup_database", "upload the database to Dropbox (needs a token)", false, backupDatabase},

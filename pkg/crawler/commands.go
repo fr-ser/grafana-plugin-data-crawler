@@ -51,6 +51,15 @@ func loadGrafanaInstalls(config AppConfig, logger *zap.SugaredLogger) error {
 	return grafana.CheckInstallsFactor(config.DatabaseLocation, time.Now())
 }
 
+func loadGrafanaComparison(config AppConfig, logger *zap.SugaredLogger) error {
+	counts, err := grafana.UpdateComparison(config.DatabaseLocation, time.Now())
+	if err != nil {
+		return err
+	}
+	logger.Infof("stored the active installs of the compared plugins (counted %d times today)", counts)
+	return nil
+}
+
 func loadGithubReleases(config AppConfig, logger *zap.SugaredLogger) error {
 	// the releases are public, so they do not depend on a valid token
 	client, err := github.NewClient(github.WithTimeout(githubTimeout))
